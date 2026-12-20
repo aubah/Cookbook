@@ -1,0 +1,428 @@
+# Cookbook — Specification (v1)
+
+Status: **Approved for implementation.** This document is the source of truth, derived from the settled decisions log (D1–D31). Any behaviour change requires a change here first.
+
+Sections: 1 Overview · 2 Architecture & Solution Layout · 3 Domain Model & SQLite Schema · 4 Normalization Rules · 5 Recipe Parser Seam & Gemini Client · 6 MVC Endpoints & UI · 7 Explicit Anti-Goals
+
+---
+
+## 1. Overview
+
+### 1.1 Problem
+
+The owner gets recipes in AI chat conversations (e.g. Copilot). The answers are unstructured markdown mixed with chat noise. Cookbook turns a pasted answer into a structured recipe (ingredients, steps, times, tags), lets the owner correct it, and keeps it in a local, searchable collection.
+
+### 1.2 Users
+
+A single user (the owner), on their own machine. No accounts, no login (D1).
+
+### 1.3 Primary workflow
+
+1. The owner opens **Paste recipe** and pastes the text (D11).
+2. The AI parser extracts zero, one or several recipes. Chat noise is stripped (D13).
+3. With one recipe, the **editor** opens prefilled. With several, the owner picks one first. With none, the page says "This doesn't look like a recipe" (D20).
+4. The owner corrects anything wrong and saves. **Nothing is saved without this review** (D3).
+5. Later, the owner browses, searches, views, edits or deletes recipes (D2, D30).
+
+Recipes can also be entered by hand, with the same editor. That is also the fallback whenever parsing fails (D19).
+
+### 1.4 Success criteria
+
+- A typical Copilot recipe answer is parsed into a correct recipe in under 30 seconds and needs at most minor edits (D5).
+- A pasted text is never lost. Every failure page still holds the paste and offers retry and manual entry (D19).
+- Recipes keep their source language (Bulgarian, English, mixed). Nothing is translated (D12).
+
+### 1.5 Decision note
+
+D27 chose Blazor Server. The owner then asked to follow the JobFinder guidelines, so v1 uses **ASP.NET Core MVC + Razor views + vendored HTMX**, the JobFinder stack. Every page can then be tested in-process with `WebApplicationFactory`, without browser automation.
+
+---
+
+## 2. Architecture & Solution Layout
+
+### 2.1 Stack
+
+| Concern | Choice |
+|---|---|
+| Runtime | .NET 10 (`net10.0`, LTS), built with the installed SDK 11 (D28) |
+| Web | ASP.NET Core **MVC** + Razor views + **HTMX** + **Pico CSS** (both vendored, no CDN, no JS/CSS build step) |
+| Data | EF Core + SQLite; migrations applied automatically on startup (D7) |
+| AI | Gemini API (free tier, Flash-Lite model) over REST with `HttpClient`; no SDK (D23, D25) |
+| Time | `TimeProvider` (BCL); tests use `FakeTimeProvider` |
+| Logging | Built-in console logging (D-logging, §2.7) |
+| Tests | xUnit v3 + Shouldly (D9) |
+| Hosting | Local only: `dotnet run` (D8), or the optional local Docker container (§6.6; added after v1 at the owner's request). |
+
+### 2.2 Solution layout
+
+```
+Cookbook/
+  Cookbook.slnx
+  Directory.Build.props            # net10.0, Nullable, ImplicitUsings, TreatWarningsAsErrors, AnalysisLevel=latest-recommended, EnforceCodeStyleInBuild
+  Directory.Packages.props         # central, pinned NuGet versions
+  dotnet-tools.json                # dotnet-ef, pinned
+  .gitignore
+  README.md
+  src/
+    Cookbook.Core/                 # entities, ParsedRecipe/ParseResult, IRecipeParser, normalizers (§4)
+    Cookbook.Infrastructure/       # CookbookDbContext, Fluent mappings, migrations, RecipeStore, GeminiRecipeParser
+    Cookbook.Web/                  # MVC controllers/views, editor model binding, Program.cs
+  tests/
+    Cookbook.Tests/                # xUnit + Shouldly
+```
+
+### 2.3 Project boundaries (enforced)
+
+- Dependency direction: **Web → Infrastructure → Core**. Tests may reference all three.
+- `Cookbook.Core` has **zero** `PackageReference` and `ProjectReference` entries. It never references EF Core, ASP.NET Core or `System.Net.Http`. A test asserts this on the Core assembly and csproj.
+- Core logic is pure: no I/O, no `DateTime.Now`/`UtcNow`/`DateTimeOffset.UtcNow`. Time comes from an injected `TimeProvider` (Infrastructure/Web) or a parameter.
+- **The only outbound HTTP** is `GeminiRecipeParser` calling `Gemini:BaseUrl` (default `https://generativelanguage.googleapis.com/v1beta/`). Nothing else makes network calls. The app never fetches recipe URLs.
+- **Tests never touch the network.** The Gemini client is tested through a fake `HttpMessageHandler`. The web factory always replaces `IRecipeParser` with a fake.
+
+### 2.4 Build settings & verification
+
+Run from `Cookbook/`. Both are mandatory before every commit:
+
+```bash
+dotnet build -warnaserror
+dotnet test
+```
+
+### 2.5 Test strategy (xUnit + Shouldly)
+
+| Area | Kind | Must cover |
+|---|---|---|
+| Normalizers (§4) | Unit (`[Theory]`) | Units incl. Bulgarian abbreviations; quantity parsing/formatting; tags; title key; search text |
+| Gemini client (§5.3) | Unit with fake `HttpMessageHandler` | Request shape; each status → result mapping; retry-once on invalid JSON; timeout |
+| Recipe store | Integration, SQLite in-memory | Create, update (children replaced), delete cascade, search, duplicate lookup |
+| Web | Integration (`WebApplicationFactory` + fake parser) | Every route in §6.2; validation 422; PRG 303; antiforgery 400 |
+| Architecture | Reflection | Core boundary; parser in tests is always the fake |
+
+No browser/UI automation tests.
+
+### 2.6 Configuration & secrets
+
+| Key | Default | Source |
+|---|---|---|
+| `ConnectionStrings:Cookbook` | `Data Source=data/cookbook.db` | appsettings (directory auto-created) |
+| `Urls` | `http://localhost:5180` | appsettings / env. LAN opt-in: `http://0.0.0.0:5180` (§6.6) |
+| `Gemini:ApiKey` | — (unset) | **`dotnet user-secrets`** locally; in Docker the `GEMINI_API_KEY` env var from the gitignored `Cookbook/.env` (compose maps it to `Gemini__ApiKey`). Never appsettings or any committed file (D10) |
+| `Gemini:Model` | `gemini-3.1-flash-lite` | appsettings. Google retires models often, so it is config, not code. Verify it in AI Studio. |
+| `Gemini:BaseUrl` | `https://generativelanguage.googleapis.com/v1beta/` | appsettings |
+| `Gemini:TimeoutSeconds` | 60 | appsettings |
+| `Ui:TimeZone` | `Europe/Sofia` | appsettings |
+
+Gitignored (`Cookbook/.gitignore`): `*.db`, `*.db-*`, `data/`, `bin/`, `obj/`, `TestResults/`, `.vs/`, `*.user`.
+
+**Data use (accepted risk, D23):** on the Gemini free tier Google may use the prompts to improve its products. Pasted recipes are not sensitive. Do not paste personal data.
+
+### 2.7 Logging
+
+- Console logging, `Information` by default. `Microsoft.AspNetCore` and `Microsoft.EntityFrameworkCore` at `Warning`.
+- Pasted text and AI responses are logged **only at `Debug`**. The API key is never logged: it is sent in the `x-goog-api-key` header, never in the URL.
+- Each parse logs one `Information` line: outcome, recipe count, duration, model.
+
+---
+
+## 3. Domain Model & SQLite Schema
+
+### 3.1 Conventions
+
+- Timestamps are UTC `DateTimeOffset`, persisted as ISO-8601 text. The UI shows them in `Ui:TimeZone`.
+- Entity classes are plain POCOs in `Cookbook.Core` (no EF attributes). The Fluent mapping, `CookbookDbContext` and migrations live in Infrastructure.
+- Child rows (ingredients, steps, tags) are owned by the recipe. They are **replaced as a whole** on every save and cascade-deleted with it.
+- Hard delete only (D30). No soft delete, no history.
+
+### 3.2 Tables
+
+**`Recipes`**
+
+| Column | Type | Notes |
+|---|---|---|
+| `Id` | INTEGER PK | |
+| `Title` | TEXT NOT NULL | 1–200 chars after trim |
+| `TitleKey` | TEXT NOT NULL | §4.4; indexed, **not unique** (duplicates allowed, D20) |
+| `Description` | TEXT NULL | ≤ 2000 |
+| `Servings` | INTEGER NULL | 1–1000 |
+| `PrepMinutes` / `CookMinutes` / `TotalMinutes` | INTEGER NULL | 0–10080 each; stored as given, never computed |
+| `Notes` | TEXT NULL | ≤ 4000 |
+| `SourceText` | TEXT NULL | Original paste, verbatim (D14, D31). NULL for manual entries. ≤ 20000 |
+| `SearchText` | TEXT NOT NULL | §4.5; recomputed on every save |
+| `CreatedAt` / `UpdatedAt` | TEXT NOT NULL | `TimeProvider` |
+
+**`Ingredients`**
+
+| Column | Type | Notes |
+|---|---|---|
+| `Id` | INTEGER PK | |
+| `RecipeId` | INTEGER NOT NULL FK → Recipes (cascade) | indexed |
+| `Position` | INTEGER NOT NULL | 0-based order |
+| `GroupName` | TEXT NULL | e.g. "For the sauce"; ≤ 100 |
+| `Quantity` | TEXT NULL | `decimal`, ≥ 0, ≤ 3 decimals |
+| `QuantityMax` | TEXT NULL | `decimal` for ranges ("1–2"); requires `Quantity` and `> Quantity` |
+| `Unit` | TEXT NULL | §4.1; ≤ 30 |
+| `Name` | TEXT NOT NULL | ≤ 200 |
+| `Note` | TEXT NULL | "finely chopped", "to taste"; ≤ 200 |
+
+**`Steps`**
+
+| Column | Type | Notes |
+|---|---|---|
+| `Id` | INTEGER PK | |
+| `RecipeId` | INTEGER NOT NULL FK → Recipes (cascade) | indexed |
+| `Position` | INTEGER NOT NULL | 0-based order |
+| `Section` | TEXT NULL | Optional header shown before this step when it differs from the previous step's; ≤ 100 |
+| `Text` | TEXT NOT NULL | ≤ 2000 |
+
+**`RecipeTags`**
+
+| Column | Type | Notes |
+|---|---|---|
+| `RecipeId` | INTEGER NOT NULL FK → Recipes (cascade) | PK part 1 |
+| `Name` | TEXT NOT NULL | §4.3 normalized; PK part 2; indexed |
+
+### 3.3 Validation (applied by the editor on save, §6.4)
+
+- `Title` is required.
+- At least **one ingredient** and **one step** after blank rows are dropped. A row is blank when every field in it is empty or whitespace.
+- A non-blank ingredient row needs a `Name`. Its quantity text must parse (§4.2).
+- A non-blank step row needs `Text`.
+- Every length and range limit in §3.2 applies. Each violation is a field error. Nothing is truncated silently.
+- At most 20 tags; each tag ≤ 40 chars after normalization.
+
+---
+
+## 4. Normalization Rules
+
+All of these are pure functions in `Cookbook.Core`, fully unit-tested.
+
+### 4.1 Units (`UnitNormalizer.Normalize(string?) → string?`)
+
+Input: trim, collapse whitespace runs to one space, strip trailing `.` characters, and compare case-insensitively (invariant culture). Empty → `null`. Known synonyms map to a canonical code. **Unknown units are kept as given** (trimmed). There is no conversion between units (D18).
+
+| Canonical | Synonyms (after the steps above) |
+|---|---|
+| `g` | g, gr, gram, grams, gramme, grammes, г, гр, грам, грама |
+| `kg` | kg, kilo, kilos, kilogram, kilograms, кг, килограм, килограма |
+| `ml` | ml, milliliter, milliliters, millilitre, millilitres, мл |
+| `l` | l, liter, liters, litre, litres, л, литър, литра |
+| `tsp` | tsp, teaspoon, teaspoons, ч.л, ч. л, чаена лъжичка, чаени лъжички, лъжичка, лъжички |
+| `tbsp` | tbsp, tbs, tablespoon, tablespoons, с.л, с. л, супена лъжица, супени лъжици, лъжица, лъжици |
+| `cup` | cup, cups, ч.ч, ч. ч, чаша, чаши, чаена чаша, чаени чаши |
+| `pcs` | pc, pcs, piece, pieces, бр, брой, броя |
+| `pinch` | pinch, pinches, щипка, щипки |
+| `clove` | clove, cloves, скилидка, скилидки |
+| `oz` | oz, ounce, ounces |
+| `lb` | lb, lbs, pound, pounds |
+
+### 4.2 Quantities (`QuantityText.Parse` / `QuantityText.Format`)
+
+`Parse(string?) → (decimal? Min, decimal? Max)` or a parse error. It accepts (after trimming):
+
+- empty → `(null, null)`
+- an integer or decimal, with `.` or `,` as the decimal separator: `2`, `0.5`, `0,5`
+- a fraction `a/b` or a mixed number `n a/b`: `1/2`, `1 1/2`
+- the Unicode vulgar fractions `½ ⅓ ⅔ ¼ ¾ ⅛`, alone or after an integer: `½`, `1½`, `1 ½`
+- a range of any two of the above separated by `-`, `–` or `—`, with optional spaces: `1-2`, `1 – 2`, `1/2-1`
+
+Rejected: negative numbers, zero denominators, letters, `Max ≤ Min`, more than one range separator. Values are rounded to 3 decimals (`MidpointRounding.AwayFromZero`), so `1/3` becomes `0.333`.
+
+`Format(min, max)`: invariant culture, format `0.###`. A range is `min–max` with an en dash. `(null, null)` gives an empty string. `Format(Parse(x))` round-trips the canonical form.
+
+### 4.3 Tags (`TagNormalizer`)
+
+The editor input is comma-separated. Each tag is NFKC-normalized, lowercased (invariant), its whitespace runs collapsed and trimmed. Empty tags are dropped and duplicates removed, keeping the first occurrence's order.
+
+### 4.4 Title key (`TitleKey.From(title)`)
+
+NFKC → `ToLowerInvariant` → whitespace runs collapsed → trimmed. Used for the duplicate warning (§6.4).
+
+### 4.5 Search text (`SearchText.Build(recipe)`)
+
+Joins with `\n`: the title, every ingredient name and every tag, each passed through the §4.4 transform. A search for query `q` matches when `SearchText` contains the §4.4-normalized `q` (SQL `LIKE '%…%' ESCAPE '\'`, with `%`, `_` and `\` in `q` escaped). Because both sides are lowercased in .NET, matching ignores case for Cyrillic too; SQLite's `LIKE` ignores case only for ASCII.
+
+---
+
+## 5. Recipe Parser Seam & Gemini Client
+
+### 5.1 Seam (Core)
+
+```csharp
+interface IRecipeParser
+{
+    bool IsConfigured { get; }
+    Task<ParseResult> ParseAsync(string sourceText, CancellationToken ct);
+}
+
+abstract record ParseResult
+{
+    sealed record Success(IReadOnlyList<ParsedRecipe> Recipes) : ParseResult;   // Count ≥ 1
+    sealed record NotARecipe : ParseResult;
+    sealed record Failure(ParseFailureKind Kind, string Message) : ParseResult;
+}
+
+enum ParseFailureKind { NotConfigured, QuotaExceeded, Unavailable, Rejected, InvalidResponse }
+
+record ParsedRecipe(
+    string? Title, string? Description, int? Servings,
+    int? PrepMinutes, int? CookMinutes, int? TotalMinutes,
+    IReadOnlyList<ParsedIngredient> Ingredients,
+    IReadOnlyList<ParsedStep> Steps,
+    IReadOnlyList<string> Tags, string? Notes);
+
+record ParsedIngredient(string? Group, decimal? Quantity, decimal? QuantityMax, string? Unit, string? Name, string? Note);
+record ParsedStep(string? Section, string? Text);
+```
+
+`ParsedRecipe` is **untrusted**: any field may be missing or out of range. It is never saved directly. It only prefills the editor (§6.4), where the §3.3 validation applies. Prefilling runs `UnitNormalizer` on every unit and `TagNormalizer` on the tags.
+
+### 5.2 Registration
+
+- `Gemini:ApiKey` set → `GeminiRecipeParser` (`IsConfigured = true`).
+- Unset or blank → `UnconfiguredRecipeParser` (`IsConfigured = false`), which always returns `Failure(NotConfigured, …)`. The app still starts, and manual entry works.
+
+### 5.3 `GeminiRecipeParser` (Infrastructure)
+
+**Request.** `POST {BaseUrl}models/{Model}:generateContent`, header `x-goog-api-key: {ApiKey}`, JSON body:
+
+- `systemInstruction`: the §5.4 prompt.
+- `contents`: one `user` part holding the pasted text.
+- `generationConfig`: `temperature: 0`, `responseMimeType: "application/json"`, `responseSchema`: the §5.5 schema.
+
+Each call is bounded by `Gemini:TimeoutSeconds`.
+
+**Response mapping.**
+
+| Outcome | Result |
+|---|---|
+| 200, `candidates[0].content.parts[0].text` deserializes to §5.5 with `recipes` present | `recipes` empty → `NotARecipe`; otherwise `Success` |
+| 200 but no candidate/text, `finishReason` ≠ `STOP`, invalid JSON, or `recipes` missing | **Retry once** (same request). If it is still invalid → `Failure(InvalidResponse)` |
+| 429 | `Failure(QuotaExceeded, "Free-tier quota reached. Try again later.")`. No retry. |
+| 400, 401, 403, 404 | `Failure(Rejected, "The AI service rejected the request (HTTP {code}). Check Gemini:ApiKey and Gemini:Model.")` |
+| 5xx, timeout, network error | `Failure(Unavailable, "The AI service is unavailable. Try again.")`. No retry. |
+
+Invalid-response retries never exceed one extra call. Cancellation by the caller (`ct`) propagates and is not turned into a result.
+
+### 5.4 Prompt (constant in Infrastructure)
+
+The system instruction states:
+
+1. The input is text pasted from an AI chat. Ignore greetings, commentary, follow-up offers and anything else that is not part of a recipe.
+2. Extract **every** recipe in the text. If there is none, return `{"recipes": []}`.
+3. **Keep the source language.** Never translate. Copy names and steps faithfully. Never invent ingredients, steps, quantities or times.
+4. Quantities are numbers: convert fractions (`1/2` → 0.5) and put ranges into `quantity`/`quantityMax`. If there is no quantity ("salt to taste"), `quantity` is null and the phrase goes into `note`.
+5. Use the canonical unit codes `g kg ml l tsp tbsp cup pcs pinch clove oz lb` when one fits; otherwise copy the unit as written.
+6. Ingredient sub-headings ("For the marinade") go into `group`; step sub-headings into `section`.
+7. Times are whole minutes, and only when the text states them.
+8. Suggest 2–6 short lowercase tags (course, cuisine, main ingredient, method), in the recipe's language.
+
+### 5.5 Response schema
+
+```json
+{ "type": "OBJECT", "required": ["recipes"], "properties": {
+  "recipes": { "type": "ARRAY", "items": { "type": "OBJECT", "required": ["title", "ingredients", "steps"], "properties": {
+    "title": {"type": "STRING"}, "description": {"type": "STRING", "nullable": true},
+    "servings": {"type": "INTEGER", "nullable": true},
+    "prepMinutes": {"type": "INTEGER", "nullable": true}, "cookMinutes": {"type": "INTEGER", "nullable": true},
+    "totalMinutes": {"type": "INTEGER", "nullable": true},
+    "ingredients": {"type": "ARRAY", "items": {"type": "OBJECT", "required": ["name"], "properties": {
+      "group": {"type": "STRING", "nullable": true}, "quantity": {"type": "NUMBER", "nullable": true},
+      "quantityMax": {"type": "NUMBER", "nullable": true}, "unit": {"type": "STRING", "nullable": true},
+      "name": {"type": "STRING"}, "note": {"type": "STRING", "nullable": true}}}},
+    "steps": {"type": "ARRAY", "items": {"type": "OBJECT", "required": ["text"], "properties": {
+      "section": {"type": "STRING", "nullable": true}, "text": {"type": "STRING"}}}},
+    "tags": {"type": "ARRAY", "items": {"type": "STRING"}},
+    "notes": {"type": "STRING", "nullable": true}}}}}}
+```
+
+---
+
+## 6. MVC Endpoints & UI
+
+### 6.1 Conventions
+
+- MVC controllers + Razor views. HTMX vendored at `wwwroot/lib/htmx/htmx.min.js` (pinned). HTMX is used **only** for the editor's add-row requests and live search. Every other form is a normal POST.
+- Every POST requires an antiforgery token (global `AutoValidateAntiforgeryToken`). A missing or invalid token gives 400.
+- **PRG:** a successful state change gives **303 See Other**. A validation failure re-renders the form with **422**.
+- An unknown recipe id gives 404.
+
+### 6.2 Routes
+
+| Method & path | Behaviour |
+|---|---|
+| `GET /` | Recipe list (§6.3). Query `q`, `tag`. An HX request returns the `_RecipeList` partial. |
+| `GET /paste` | Paste form: a textarea plus "Parse". When `IsConfigured` is false, it shows the notice "AI parsing is not configured: set Gemini:ApiKey with dotnet user-secrets." (§6.5) |
+| `POST /paste` | Form `sourceText`. Validation: required, ≤ 20000 chars → 422. Calls the parser and renders §6.5. |
+| `POST /paste/pick` | Form `sourceText`, `candidate` (JSON of one `ParsedRecipe`). Renders the editor prefilled, 200. Invalid JSON → 400. |
+| `POST /paste/manual` | Form `sourceText`. Renders an empty editor that carries `sourceText`, 200. |
+| `GET /recipes/new` | Empty editor (manual entry, no source text). |
+| `POST /recipes` | Create (§6.4). Success → 303 `/recipes/{id}`. |
+| `GET /recipes/{id}` | Details (§6.7). |
+| `GET /recipes/{id}/edit` | Editor with the saved recipe. |
+| `POST /recipes/{id}` | Update (§6.4). Success → 303 `/recipes/{id}`. |
+| `GET /recipes/{id}/delete` | Confirmation page: "Delete <title>? This cannot be undone." |
+| `POST /recipes/{id}/delete` | Hard delete (cascade) → 303 `/`. |
+| `GET /editor/ingredient-row`, `GET /editor/step-row` | HTMX partial: one empty editor row with a new row key. |
+| `GET /health` | Health checks with a DbContext check: `200 {"status":"Healthy"}` / `503`. |
+
+### 6.3 Recipe list
+
+- Newest `CreatedAt` first. No pagination (D4).
+- Each row: title (link), tags, total time (`TotalMinutes`, else `PrepMinutes + CookMinutes` when both are set, else blank), servings.
+- A search box (`q`, HTMX `hx-get` with `hx-trigger="input changed delay:300ms"` and `hx-push-url`) matches per §4.5.
+- Tag chips: every tag with its recipe count, sorted by name. Clicking one sets `tag`. `q` and `tag` combine with AND.
+- Empty states: "No recipes yet. Paste one." when there are no recipes at all. "No recipes match." when filters are active.
+
+### 6.4 Editor (create and update)
+
+- Fields: Title, Description, Servings, Prep/Cook/Total minutes, Tags (comma-separated), Notes, ingredient rows (Group, Qty text §4.2, Unit, Name, Note, ✕), step rows (Section, Text, ✕), plus hidden `SourceText`.
+- When `SourceText` is present, it is shown read-only beside the form in an open `<details>`, for comparison.
+- "+ Ingredient" / "+ Step" fetch one row via HTMX and append it. ✕ removes the row on the client (`hx-on:click`). Rows bind as lists keyed by a hidden row key, so gaps in the order are allowed. The saved order is the posted row order. There is no reordering control (§7).
+- Prefill from a `ParsedRecipe`: units normalized (§4.1), quantities formatted (§4.2), tags normalized and joined with `, `. Values the parser got wrong (e.g. servings 0) are still shown, so validation flags them on save.
+- Save applies §3.3. Errors → 422 with every value the user typed kept, including the rows.
+- **Duplicate warning (D20).** On create, or on an update that changes the title, if another recipe has the same `TitleKey` and the form does not include `confirmDuplicate=true`, the editor is re-rendered with 422 and the message "A recipe named “<existing title>” already exists." plus a link to it and a **Save anyway** button that resubmits with `confirmDuplicate=true`.
+- On update, children are replaced, `UpdatedAt` is set and `CreatedAt` is unchanged. `SourceText` is kept from the stored recipe and cannot be edited.
+
+### 6.5 Parse results page (`POST /paste`)
+
+| Parser result | Response |
+|---|---|
+| `Success` with 1 recipe | 200 editor prefilled, carrying `sourceText` |
+| `Success` with ≥ 2 | 200 picker: one entry per recipe (title or "(untitled)", ingredient and step counts), each a form that POSTs `/paste/pick` |
+| `NotARecipe` | 422 paste form with the paste and "This doesn't look like a recipe." |
+| `Failure(QuotaExceeded)` | 429 paste form with the paste and the message |
+| `Failure(NotConfigured)` | 503 paste form with the paste and the message |
+| `Failure(Unavailable / Rejected / InvalidResponse)` | 502 paste form with the paste and the message |
+
+Every non-success page keeps the paste in the textarea (**Parse again**) and offers **Enter manually**, which POSTs `/paste/manual` with the paste.
+
+### 6.6 Layout & access
+
+- Nav: Recipes, Paste recipe, Add manually.
+- Kestrel listens on `Urls` = `http://localhost:5180` by default (localhost only). LAN access is an explicit opt-in that the README documents (`Urls=http://0.0.0.0:5180`), with the warning that anyone on the network can then edit and delete recipes. There is no authentication in v1.
+- Docker (optional): `Dockerfile` + `compose.yaml` in `Cookbook/`. Inside the container the app listens on `http://+:5180`; compose publishes it on `127.0.0.1:5180` only (LAN is the same opt-in, by editing the port mapping). The SQLite DB and DataProtection keys live in named volumes (`cookbook-data`, `cookbook-keys`).
+
+### 6.7 Details
+
+Title; description; servings and times (`1 h 30 min` style; parts that are not set are omitted); tags (each links to `/?tag=`); ingredients grouped under `GroupName` in order (formatted quantity, unit, name, then note in parentheses); numbered steps with section headers; notes; created and updated times in `Ui:TimeZone`; the source text in a collapsed `<details>`; Edit and Delete links.
+
+---
+
+## 7. Explicit Anti-Goals (v1)
+
+Out of scope. Do not build, stub or "prepare" these:
+
+1. Accounts, multi-user support, login or authentication.
+2. Cloud hosting or deployment (a local Docker container is allowed, §6.6).
+3. Meal planning, shopping lists, nutrition or calories.
+4. Servings scaling and unit conversion.
+5. Images: upload, AI-generated or linked.
+6. Import from URLs, photos/OCR or files. The only input is pasted text.
+7. Sharing, export/import, printing layouts, a mobile app.
+8. A master ingredient catalogue or ingredient synonyms.
+9. A local LLM, other AI providers, a paid fallback or enabling billing.
+10. Re-parsing a saved recipe from its source text (D31).
+11. Reordering rows in the editor (drag/drop or move up/down), and pagination.
+12. Saving parsed recipes without the editor review.
+13. Translation of recipes.
+14. Browser/UI automation tests and backup jobs (the SQLite file is the backup, D21).

@@ -1,0 +1,34 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="antiforgery-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
+    <title>@ViewData["Title"] - Cookbook</title>
+    <link rel="stylesheet" href="~/lib/pico/pico.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script src="~/lib/htmx/htmx.min.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener("htmx:configRequest", function (e) {
+            e.detail.headers["RequestVerificationToken"] =
+                document.querySelector('meta[name="antiforgery-token"]').content;
+        });
+    </script>
+</head>
+<body>
+    <header class="container">
+        <nav>
+            <ul><li><a href="/"><strong>Cookbook</strong></a></li></ul>
+            <ul>
+                <li><a href="/">Recipes</a></li>
+                <li><a href="/paste">Paste recipe</a></li>
+                <li><a href="/recipes/new">Add manually</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main class="container">
+        @RenderBody()
+    </main>
+</body>
+</html>

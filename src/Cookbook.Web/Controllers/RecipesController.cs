@@ -1,0 +1,115 @@
+using Cookbook.Core.Editing;
+using Cookbook.Core.Text;
+using Cookbook.Infrastructure.Recipes;
+using Cookbook.Web.Models;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Cookbook.Web.Controllers;
+
+public sealed class RecipesController(RecipeStore store, DisplayTimeZone timeZone) : Controller
+{
+    /// <summary>Recipe list, newest first, filtered by <c>q</c> and <c>tag</c> (SPEC §6.3). HTMX → the list partial.</summary>
+    [HttpGet("/")]
+    public async Task<IActionResult> Index([FromQuery] string? q, [FromQuery] string? tag, CancellationToken cancellationToken)
+    {
+        var recipes = await store.ListAsync(q, tag, cancellationToken);
+        var anyRecipes = recipes.Count > 0 || await store.AnyAsync(cancellationToken);
+        if (Request.WantsPartial())
+        {
+            return PartialView("_RecipeList", new RecipeListViewModel(recipes, [], q, tag, anyRecipes));
+        }
+
+        var tags = await store.TagCountsAsync(cancellationToken);
+        return View(new RecipeListViewModel(recipes, tags, q, tag, anyRecipes));
+    }
+
+    [HttpGet("/recipes/new")]
+    public IActionResult New() => this.Editor(RowKeys.EmptyDraft(), sourceText: null);
+
+    /// <summary>
+    /// Create (SPEC §6.4): 303 to the details page, or 422 with the form as typed (validation errors or the duplicate
+    /// warning). <paramref name="sourceText"/> is the original paste, stored verbatim (blank → null).
+    /// </summary>
+    [HttpPost("/recipes")]
+    public async Task<IActionResult> Create(
+        [FromForm] RecipeDraft draft, [FromForm] string? sourceText, [FromForm] bool confirmDuplicate, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        RowKeys.EnsureKeys(draft);
+        var source = string.IsNullOrWhiteSpace(sourceText) ? null : sourceText;
+        var validation = RecipeValidator.Validate(draft);
+        var errors = new Dictionary<string, string>(validation.Errors, StringComparer.Ordinal);
+        if (source is { Length: > Limits.MaxSourceText })
+        {
+            errors["SourceText"] = $"The source text is too long (max {Limits.MaxSourceText} characters).";
+        }
+
+        if (validation.Content is null || errors.Count > 0)
+        {
+            return this.Editor(draft, source, errors, StatusCodes.Status422UnprocessableEntity);
+        }
+
+        if (!confirmDuplicate
+            && await store.FindDuplicateAsync(TitleKey.From(validation.Content.Title), excludeId: null, cancellationToken) is { } duplicate)
+        {
+            return this.Editor(draft, source, statusCode: StatusCodes.Status422UnprocessableEntity, duplicate: duplicate);
+        }
+
+        var id = await store.CreateAsync(validation.Content, source, cancellationToken);
+        return this.SeeOther($"/recipes/{id}");
+    }
+
+    [HttpGet("/recipes/{id:int}")]
+    public async Task<IActionResult> Details(int id, CancellationToken cancellationToken) =>
+        await store.FindAsync(id, cancellationToken) is { } recipe
+            ? View(new DetailsViewModel(recipe, timeZone))
+            : NotFound();
+
+    [HttpGet("/recipes/{id:int}/edit")]
+    public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken) =>
+        await store.FindAsync(id, cancellationToken) is { } recipe
+            ? this.EditEditor(id, RecipeDrafts.FromRecipe(recipe), recipe.SourceText)
+            : NotFound();
+
+    /// <summary>
+    /// Update (SPEC §6.4): children replaced, <c>UpdatedAt</c> set, <c>CreatedAt</c> and <c>SourceText</c> kept.
+    /// The duplicate warning applies only when the title key changes.
+    /// </summary>
+    [HttpPost("/recipes/{id:int}")]
+    public async Task<IActionResult> Update(int id, [FromForm] RecipeDraft draft, [FromForm] bool confirmDuplicate, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        if (await store.FindAsync(id, cancellationToken) is not { } stored)
+        {
+            return NotFound();
+        }
+
+        RowKeys.EnsureKeys(draft);
+        var validation = RecipeValidator.Validate(draft);
+        if (validation.Content is null)
+        {
+            return this.EditEditor(id, draft, stored.SourceText, validation.Errors, StatusCodes.Status422UnprocessableEntity);
+        }
+
+        var titleKey = TitleKey.From(validation.Content.Title);
+        if (!confirmDuplicate
+            && titleKey != stored.TitleKey
+            && await store.FindDuplicateAsync(titleKey, excludeId: id, cancellationToken) is { } duplicate)
+        {
+            return this.EditEditor(id, draft, stored.SourceText, statusCode: StatusCodes.Status422UnprocessableEntity, duplicate: duplicate);
+        }
+
+        return await store.UpdateAsync(id, validation.Content, cancellationToken)
+            ? this.SeeOther($"/recipes/{id}")
+            : NotFound();
+    }
+
+    [HttpGet("/recipes/{id:int}/delete")]
+    public async Task<IActionResult> ConfirmDelete(int id, CancellationToken cancellationToken) =>
+        await store.FindAsync(id, cancellationToken) is { } recipe ? View("Delete", recipe) : NotFound();
+
+    /// <summary>Hard delete; children cascade (SPEC §3.1).</summary>
+    [HttpPost("/recipes/{id:int}/delete")]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken) =>
+        await store.DeleteAsync(id, cancellationToken) ? this.SeeOther("/") : NotFound();
+}

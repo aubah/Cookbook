@@ -1,0 +1,123 @@
+# Cookbook — v1 Tickets
+
+Sequential vertical slices. After each ticket the app builds, passes its tests and runs. § references point to [SPEC.md](SPEC.md).
+
+**Global Done Criteria (every ticket):** run from `Cookbook/`, `dotnet build -warnaserror` and `dotnet test` pass with zero warnings. The Core-boundary test passes. No test touches the network. No outbound HTTP other than `GeminiRecipeParser` (§2.3). No secrets or DB files committed.
+
+---
+
+## Ticket 1 — Walking Skeleton & End-to-End Tracer Bullet
+
+**Scope**
+- `Cookbook.slnx` with `src/Cookbook.Core`, `src/Cookbook.Infrastructure`, `src/Cookbook.Web`, `tests/Cookbook.Tests`. References Web → Infrastructure → Core; Tests → all three (§2.2–2.3).
+- `Directory.Build.props`, `Directory.Packages.props` (pinned versions), `dotnet-tools.json` (dotnet-ef), `Cookbook/.gitignore` (§2.6).
+- Core: `Recipe` entity with only `Id`, `Title`, `CreatedAt`, `UpdatedAt`. Infrastructure: `CookbookDbContext`, Fluent mapping, initial migration.
+- Web: MVC wiring with a global antiforgery filter. `Database.MigrateAsync()` runs on startup before serving. The connection string comes from config, with the data directory auto-created. `Urls` = `http://localhost:5180`. Console logging levels per §2.7. `TimeProvider.System` registered.
+- `GET /health` (§6.2). `GET /` lists recipe titles, newest first, with the empty state "No recipes yet. Paste one." The layout includes vendored HTMX, the antiforgery meta tag and the nav (§6.6). The nav targets may 404 until later tickets.
+- Tests: a `WebApplicationFactory` fixture on SQLite in-memory (shared open connection) with migrations applied.
+
+**Done Criteria**
+- [ ] `Health_ReturnsHealthy`: `GET /health` → 200 and the body contains `Healthy`.
+- [ ] `Index_ShowsSeededRecipe`: seed one recipe; `GET /` → 200 and the HTML contains its title.
+- [ ] `Index_EmptyState`: no recipes → the HTML contains "No recipes yet.".
+- [ ] `Index_NewestFirst`: two seeded recipes appear in descending `CreatedAt` order.
+- [ ] `Startup_AppliesMigrations`: `__EFMigrationsHistory` contains the initial migration.
+- [ ] `Core_HasNoForbiddenReferences`: the Core assembly references no `Cookbook.*`, `Microsoft.EntityFrameworkCore*`, `Microsoft.AspNetCore*` or `System.Net.Http`, and `Cookbook.Core.csproj` has no `PackageReference`/`ProjectReference`.
+- [ ] Manual: `dotnet run --project src/Cookbook.Web` creates `data/cookbook.db`, and `http://localhost:5180/health` returns 200.
+
+---
+
+## Ticket 2 — Recipe Model, Normalizers, Manual Editor & Details
+
+**Scope**
+- Core: the full model (§3.2) with `Ingredient`, `Step`, `RecipeTag`. `UnitNormalizer`, `QuantityText`, `TagNormalizer`, `TitleKey`, `SearchText` (§4). Recipe validation (§3.3).
+- Infrastructure: the remaining `Recipes` columns plus `Ingredients`, `Steps`, `RecipeTags` in a new migration (cascade deletes, indexes). `RecipeStore.CreateAsync` sets `TitleKey`, `SearchText` and the timestamps.
+- Web: `GET /recipes/new`, `POST /recipes` (create only, no duplicate warning yet), `GET /recipes/{id}` (§6.7), `GET /editor/ingredient-row`, `GET /editor/step-row`. The editor (§6.4) has dynamic rows, keyed list binding and 422 re-render. The list (§6.3) gains tags, total time and servings per row.
+
+**Done Criteria**
+- [ ] Unit `[Theory]` tests for every §4.1 canonical code, with at least one English and one Bulgarian synonym each (`ч.л.` → `tsp`, `с. л.` → `tbsp`, `гр` → `g`, `бр.` → `pcs`, `Tablespoons` → `tbsp`), an unknown unit kept verbatim (`handful`), and blank → null.
+- [ ] `QuantityText.Parse` accepts `2`, `0,5`, `1/2`, `1 1/2`, `½`, `1½`, `1-2`, `1 – 2`, `1/2-1`, and blank → (null, null). It rejects `-1`, `1/0`, `abc`, `2-1`, `1-2-3`. `1/3` → 0.333. `Format` gives `1.5`, `1–2`, and `""` for (null, null).
+- [ ] `TagNormalizer`: `" Grill,  BBQ ,grill, Скара "` → `["grill", "bbq", "скара"]`. `TitleKey`: `"  Пиле  на СКАРА "` → `"пиле на скара"`.
+- [ ] Create: a valid POST → 303 `/recipes/{id}`; the stored recipe has its ingredients and steps in posted order, normalized units and tags, `SearchText` and `TitleKey` set, and `SourceText` null.
+- [ ] Blank rows are dropped, and rows posted with gaps in their keys keep their posted order.
+- [ ] Each §3.3 rule rejects with 422 and no row created: missing title, zero ingredients, zero steps, ingredient without name, bad quantity, step without text, servings 0, minutes > 10080, 21 tags, title of 201 chars. The re-rendered form keeps the typed values.
+- [ ] A POST without an antiforgery token → 400.
+- [ ] Details shows grouped ingredients with formatted quantities, numbered steps with section headers, `1 h 30 min`-style times and tags linking to `/?tag=`. Unknown id → 404.
+- [ ] `GET /editor/ingredient-row` returns a single row partial (no `<html>`) with a fresh row key.
+- [ ] Deleting a recipe through the DbContext cascades to its ingredients, steps and tags (store test).
+
+---
+
+## Ticket 3 — Paste Flow over the Parser Seam
+
+No real AI call yet: production registers only `UnconfiguredRecipeParser`.
+
+**Scope**
+- Core: `IRecipeParser`, `ParseResult`, `ParseFailureKind`, `ParsedRecipe`, `ParsedIngredient`, `ParsedStep` (§5.1). Mapping `ParsedRecipe` → editor model (§6.4 prefill).
+- Infrastructure: `UnconfiguredRecipeParser` (§5.2).
+- Web: `GET /paste`, `POST /paste`, `POST /paste/pick`, `POST /paste/manual` (§6.2, §6.5). The source text is carried through the editor and stored on create.
+- Tests: a configurable `FakeRecipeParser` that the web factory always registers.
+
+**Done Criteria**
+- [ ] One parsed recipe → 200 editor prefilled with title, ingredient rows (with normalized units and formatted quantities), step rows, tags, and `sourceText` as a hidden field and a read-only panel.
+- [ ] Saving that editor stores `SourceText` verbatim, including leading chat noise and line breaks.
+- [ ] Two parsed recipes → a picker listing both titles. Picking the second → an editor with the second's data.
+- [ ] `/paste/pick` with invalid candidate JSON → 400.
+- [ ] `NotARecipe` → 422, the message, and the paste preserved in the textarea.
+- [ ] Each failure kind gives its §6.5 status code and message, keeps the paste, and offers "Enter manually". `/paste/manual` → an empty editor carrying the paste.
+- [ ] Empty paste or one over 20000 chars → 422, and the parser is not called.
+- [ ] A parsed recipe with invalid data (servings 0, an ingredient without name) prefills the editor, and saving it gives 422 with those errors.
+- [ ] With no `Gemini:ApiKey`, `GET /paste` shows the not-configured notice and production resolves `UnconfiguredRecipeParser`.
+- [ ] `Tests_ParserIsAlwaysTheFake`: the web factory's resolved `IRecipeParser` is the fake.
+
+---
+
+## Ticket 4 — Gemini Recipe Parser
+
+**Scope**
+- Infrastructure: `GeminiOptions`, `GeminiRecipeParser` (§5.3) using a typed `HttpClient`, the prompt (§5.4) and the response schema (§5.5). Registered when `Gemini:ApiKey` is set (§5.2).
+- Web: the user-secrets id in the Web csproj; the `Gemini:*` defaults in `appsettings.json` (no key). Parse logging per §2.7.
+
+**Done Criteria** (all with a fake `HttpMessageHandler`; no network)
+- [ ] The request is a POST to `{BaseUrl}models/{Model}:generateContent`. The key is in the `x-goog-api-key` header and nowhere in the URL. The body has `responseMimeType: application/json`, a `responseSchema` whose root requires `recipes`, `temperature: 0`, the system instruction, and the paste as the user part.
+- [ ] A canned success response with one recipe → `Success` with fields mapped (decimals, ranges, nulls, groups, sections, tags).
+- [ ] `{"recipes": []}` → `NotARecipe`.
+- [ ] Invalid JSON, then valid JSON → `Success` after exactly 2 calls. Invalid twice → `Failure(InvalidResponse)` after exactly 2 calls. `finishReason: SAFETY` counts as invalid.
+- [ ] 429 → `QuotaExceeded`; 400/403 → `Rejected`; 500/503 → `Unavailable`; a handler that throws `HttpRequestException` → `Unavailable`; exceeding `TimeoutSeconds` → `Unavailable`. Each of these makes exactly 1 call.
+- [ ] Caller cancellation throws `OperationCanceledException`.
+- [ ] DI: with `Gemini:ApiKey` set, `IRecipeParser` resolves to `GeminiRecipeParser`; when it is blank, `UnconfiguredRecipeParser`.
+- [ ] The committed `appsettings*.json` contain no `ApiKey` value.
+- [ ] Manual (needs the owner's key, so it is skipped and noted if no key is configured): pasting a real Copilot recipe gives a correct editor.
+
+---
+
+## Ticket 5 — Edit, Delete & Duplicate Warning
+
+**Scope**
+- Web: `GET /recipes/{id}/edit`, `POST /recipes/{id}`, `GET /recipes/{id}/delete`, `POST /recipes/{id}/delete` (§6.2). The duplicate warning applies on create and on an update that changes the title (§6.4).
+- Infrastructure: `RecipeStore.UpdateAsync` (children replaced, `UpdatedAt` set, `CreatedAt` and `SourceText` kept) and `DeleteAsync`.
+
+**Done Criteria**
+- [ ] The edit form shows the stored values. A valid update → 303 `/recipes/{id}`, with children replaced (no orphan rows left), `UpdatedAt` advanced (fake time) and `CreatedAt` unchanged.
+- [ ] An update cannot change `SourceText`, even if the form posts one.
+- [ ] Update validation errors → 422 and no change stored.
+- [ ] Delete confirmation page shows the title. POST delete → 303 `/`, and the recipe and its children are gone. Unknown id → 404 on every route.
+- [ ] Duplicate: creating "Пиле на скара" when "пиле на  СКАРА" exists → 422 with a warning linking to the existing recipe, and nothing saved. Resubmitting with `confirmDuplicate=true` → saved (2 recipes).
+- [ ] Updating a recipe without changing its title gives no warning, even when another recipe shares its title. Renaming to an existing title gives the warning.
+
+---
+
+## Ticket 6 — Search, Tag Filter & README
+
+**Scope**
+- Web: `q` and `tag` filtering on `GET /` (§4.5, §6.3); HTMX live search returning the `_RecipeList` partial; tag chips with counts; the "No recipes match." empty state.
+- `Cookbook/README.md`: setup (user-secrets key, getting a free key in AI Studio, verifying the model id), run, LAN opt-in with its warning, build and test, data location and backup (copy the `.db` file), the free-tier data-use note.
+
+**Done Criteria**
+- [ ] `q` matches title, ingredient name and tag, ignoring case for Latin **and Cyrillic** (`ПИЛЕ` finds "пиле на скара"). It does not match step or description text.
+- [ ] `q` containing `%` or `_` is matched literally.
+- [ ] `tag=скара` returns only recipes with that tag. `q` + `tag` combine with AND.
+- [ ] Tag chips list every tag with the correct count, sorted by name.
+- [ ] An HX `GET /?q=…` returns the partial (no `<html>`). A non-HX request returns the full page.
+- [ ] Filters with no hits → "No recipes match."; an empty DB → "No recipes yet. Paste one."
+- [ ] The README covers every item in Scope, and `git status` shows no `.db` files tracked.

@@ -1,0 +1,34 @@
+/* App-specific styles on top of Pico CSS (wwwroot/lib/pico). Keep this small. */
+
+.error { display: block; color: var(--pico-del-color); font-size: .875em; margin: -.5rem 0 .75rem; }
+.error:empty { display: none; }
+.warning, .notice { padding: .75rem 1rem; border-left: 4px solid var(--pico-primary); background: var(--pico-card-sectioning-background-color); border-radius: var(--pico-border-radius); }
+.empty, .meta, .time, .servings { color: var(--pico-muted-color); }
+
+/* Recipe list */
+.search { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.search input[type="search"] { flex: 1; min-width: 12rem; margin-bottom: 0; }
+.search button { width: auto; margin-bottom: 0; }
+.tags { display: flex; flex-wrap: wrap; gap: .4rem; }
+.tag, .tag-chip, .active-tag { display: inline-block; padding: .1rem .6rem; border-radius: 1rem; font-size: .85em; background: var(--pico-secondary-background); color: var(--pico-secondary-inverse); text-decoration: none; }
+.tag-chip:hover { background: var(--pico-primary-background); color: var(--pico-primary-inverse); }
+.active-tag a { color: inherit; margin-left: .3rem; }
+ul.recipes { list-style: none; padding: 0; }
+ul.recipes li { list-style: none; padding: .75rem 0; border-bottom: 1px solid var(--pico-muted-border-color); display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+ul.recipes li > a { font-weight: 600; margin-right: auto; }
+
+/* Editor */
+.numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0 1rem; }
+.row { display: flex; gap: .5rem; align-items: flex-start; flex-wrap: wrap; margin-bottom: .5rem; }
+.row > input, .row > textarea { flex: 1 1 8rem; margin-bottom: 0; }
+.ingredient-row > input[name$=".Quantity"], .ingredient-row > input[name$=".Unit"] { flex: 0 1 5rem; }
+.ingredient-row > input[name$=".Name"] { flex: 2 1 12rem; }
+.step-row > textarea { flex: 3 1 20rem; }
+.row > button { width: auto; margin-bottom: 0; padding: .4rem .8rem; }
+.row > .error { flex-basis: 100%; margin: 0; }
+.editor fieldset > button, .warning button { width: auto; }
+.source-text, .source pre { white-space: pre-wrap; max-height: 24rem; overflow: auto; }
+
+/* Details */
+.actions { display: flex; gap: 1rem; align-items: center; }
+.facts { color: var(--pico-muted-color); }

@@ -1,0 +1,22 @@
+@model RowModel<IngredientDraft>
+@{
+    var key = Model.Row.Key;
+    var p = $"Ingredients[{key}]";
+}
+<div class="row ingredient-row">
+    <input type="hidden" name="Ingredients.Index" value="@key" />
+    <input type="hidden" name="@(p).Key" value="@key" />
+    <input name="@(p).Group" value="@Model.Row.Group" placeholder="Group" aria-label="Group" />
+    <input name="@(p).Quantity" value="@Model.Row.Quantity" placeholder="Qty" aria-label="Quantity" size="6" />
+    <input name="@(p).Unit" value="@Model.Row.Unit" placeholder="Unit" aria-label="Unit" size="6" />
+    <input name="@(p).Name" value="@Model.Row.Name" placeholder="Ingredient" aria-label="Ingredient" />
+    <input name="@(p).Note" value="@Model.Row.Note" placeholder="Note" aria-label="Note" />
+    <button type="button" hx-on:click="this.closest('.row').remove()" aria-label="Remove ingredient">✕</button>
+    @foreach (var field in new[] { "Group", "Quantity", "Unit", "Name", "Note" })
+    {
+        if (Model.Error($"{p}.{field}") is { } error)
+        {
+            <span class="error">@error</span>
+        }
+    }
+</div>

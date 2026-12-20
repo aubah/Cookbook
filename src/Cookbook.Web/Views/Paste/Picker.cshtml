@@ -1,0 +1,22 @@
+@model PickerViewModel
+@{
+    ViewData["Title"] = "Pick a recipe";
+}
+<h1>This paste has @Model.Candidates.Count recipes</h1>
+<p>Pick the one to review and save.</p>
+<ul class="candidates">
+    @foreach (var candidate in Model.Candidates)
+    {
+        var r = candidate.Recipe;
+        <li>
+            <form method="post" action="/paste/pick">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="sourceText" value="@Model.SourceText" />
+                <input type="hidden" name="candidate" value="@candidate.Json" />
+                <strong>@(string.IsNullOrWhiteSpace(r.Title) ? "(untitled)" : r.Title)</strong>
+                <span>@(r.Ingredients?.Count ?? 0) ingredients, @(r.Steps?.Count ?? 0) steps</span>
+                <button type="submit">Use this</button>
+            </form>
+        </li>
+    }
+</ul>

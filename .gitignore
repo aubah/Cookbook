@@ -1,0 +1,9 @@
+*.db
+*.db-*
+data/
+bin/
+obj/
+TestResults/
+.vs/
+*.user
+.env

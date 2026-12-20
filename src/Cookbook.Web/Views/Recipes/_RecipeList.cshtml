@@ -1,0 +1,35 @@
+@model RecipeListViewModel
+<div id="recipe-list">
+    @if (!Model.AnyRecipes)
+    {
+        <p class="empty">No recipes yet. Paste one.</p>
+    }
+    else if (Model.Recipes.Count == 0)
+    {
+        <p class="empty">No recipes match.</p>
+    }
+    else
+    {
+        <ul class="recipes">
+            @foreach (var recipe in Model.Recipes)
+            {
+                var total = RecipeTimes.EffectiveTotalMinutes(recipe);
+                <li>
+                    <a href="/recipes/@recipe.Id">@recipe.Title</a>
+                    @foreach (var tag in recipe.Tags)
+                    {
+                        <span class="tag">@tag.Name</span>
+                    }
+                    @if (total is { } minutes)
+                    {
+                        <span class="time">@Durations.Format(minutes)</span>
+                    }
+                    @if (recipe.Servings is { } servings)
+                    {
+                        <span class="servings">Serves @servings</span>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</div>

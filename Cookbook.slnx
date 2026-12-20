@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Cookbook.Core/Cookbook.Core.csproj" />
+    <Project Path="src/Cookbook.Infrastructure/Cookbook.Infrastructure.csproj" />
+    <Project Path="src/Cookbook.Web/Cookbook.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Cookbook.Tests/Cookbook.Tests.csproj" />
+  </Folder>
+</Solution>

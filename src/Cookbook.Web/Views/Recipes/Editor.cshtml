@@ -1,0 +1,80 @@
+@model EditorViewModel
+@{
+    ViewData["Title"] = Model.Heading;
+    var d = Model.Draft;
+}
+<h1>@Model.Heading</h1>
+@if (Model.SourceText is not null)
+{
+    <details class="source" open>
+        <summary>Source text</summary>
+        <pre class="source-text">@Model.SourceText</pre>
+    </details>
+}
+<form method="post" action="@Model.Action" class="editor">
+    @Html.AntiForgeryToken()
+    @if (Model.SourceText is not null && Model.PostsSourceText)
+    {
+        <input type="hidden" name="SourceText" value="@Model.SourceText" />
+    }
+    <span class="error">@Model.Error("SourceText")</span>
+    <label>Title <input name="Title" value="@d.Title" required maxlength="@RecipeValidator.MaxTitle" /></label>
+    <span class="error">@Model.Error("Title")</span>
+
+    <label>Description <textarea name="Description" rows="2">@d.Description</textarea></label>
+    <span class="error">@Model.Error("Description")</span>
+
+    <div class="numbers">
+        <label>Servings <input name="Servings" value="@d.Servings" size="4" /></label>
+        <label>Prep minutes <input name="PrepMinutes" value="@d.PrepMinutes" size="4" /></label>
+        <label>Cook minutes <input name="CookMinutes" value="@d.CookMinutes" size="4" /></label>
+        <label>Total minutes <input name="TotalMinutes" value="@d.TotalMinutes" size="4" /></label>
+    </div>
+    @foreach (var field in new[] { "Servings", "PrepMinutes", "CookMinutes", "TotalMinutes" })
+    {
+        if (Model.Error(field) is { } error)
+        {
+            <span class="error">@error</span>
+        }
+    }
+
+    <fieldset>
+        <legend>Ingredients</legend>
+        <span class="error">@Model.Error("Ingredients")</span>
+        <div id="ingredient-rows">
+            @foreach (var row in d.Ingredients)
+            {
+                <partial name="_IngredientRow" model="new RowModel<IngredientDraft>(row, Model.Errors)" />
+            }
+        </div>
+        <button type="button" hx-get="/editor/ingredient-row" hx-target="#ingredient-rows" hx-swap="beforeend">+ Ingredient</button>
+    </fieldset>
+
+    <fieldset>
+        <legend>Steps</legend>
+        <span class="error">@Model.Error("Steps")</span>
+        <div id="step-rows">
+            @foreach (var row in d.Steps)
+            {
+                <partial name="_StepRow" model="new RowModel<StepDraft>(row, Model.Errors)" />
+            }
+        </div>
+        <button type="button" hx-get="/editor/step-row" hx-target="#step-rows" hx-swap="beforeend">+ Step</button>
+    </fieldset>
+
+    <label>Tags (comma-separated) <input name="Tags" value="@d.Tags" /></label>
+    <span class="error">@Model.Error("Tags")</span>
+
+    <label>Notes <textarea name="Notes" rows="3">@d.Notes</textarea></label>
+    <span class="error">@Model.Error("Notes")</span>
+
+    <button type="submit">Save</button>
+    @* After Save, so pressing Enter in a field never confirms a duplicate (implicit submission uses the first button). *@
+    @if (Model.Duplicate is { } duplicate)
+    {
+        <p class="warning">
+            A recipe named “@duplicate.Title” already exists. <a href="/recipes/@duplicate.Id">Open it</a>
+            <button type="submit" name="confirmDuplicate" value="true">Save anyway</button>
+        </p>
+    }
+</form>

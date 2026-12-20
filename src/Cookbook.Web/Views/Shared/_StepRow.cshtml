@@ -1,0 +1,19 @@
+@model RowModel<StepDraft>
+@{
+    var key = Model.Row.Key;
+    var p = $"Steps[{key}]";
+}
+<div class="row step-row">
+    <input type="hidden" name="Steps.Index" value="@key" />
+    <input type="hidden" name="@(p).Key" value="@key" />
+    <input name="@(p).Section" value="@Model.Row.Section" placeholder="Section" aria-label="Section" />
+    <textarea name="@(p).Text" rows="2" placeholder="Step" aria-label="Step">@Model.Row.Text</textarea>
+    <button type="button" hx-on:click="this.closest('.row').remove()" aria-label="Remove step">✕</button>
+    @foreach (var field in new[] { "Section", "Text" })
+    {
+        if (Model.Error($"{p}.{field}") is { } error)
+        {
+            <span class="error">@error</span>
+        }
+    }
+</div>

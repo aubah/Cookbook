@@ -1,0 +1,11 @@
+@model Recipe
+@{
+    ViewData["Title"] = $"Delete {Model.Title}";
+}
+<h1>Delete recipe</h1>
+<p>Delete @Model.Title? This cannot be undone.</p>
+<form method="post" action="/recipes/@Model.Id/delete">
+    @Html.AntiForgeryToken()
+    <button type="submit">Delete</button>
+    <a href="/recipes/@Model.Id">Cancel</a>
+</form>

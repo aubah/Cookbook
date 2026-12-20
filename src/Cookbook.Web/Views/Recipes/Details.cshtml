@@ -1,0 +1,81 @@
+@model DetailsViewModel
+@{
+    var r = Model.Recipe;
+    ViewData["Title"] = r.Title;
+    var facts = new List<string>();
+    if (r.Servings is { } servings) { facts.Add($"Serves {servings}"); }
+    if (r.PrepMinutes is { } prep) { facts.Add($"Prep {Durations.Format(prep)}"); }
+    if (r.CookMinutes is { } cook) { facts.Add($"Cook {Durations.Format(cook)}"); }
+    if (r.TotalMinutes is { } total) { facts.Add($"Total {Durations.Format(total)}"); }
+    var stepNumber = 1;
+}
+<article class="recipe">
+    <h1>@r.Title</h1>
+    @if (r.Description is not null)
+    {
+        <p class="description">@r.Description</p>
+    }
+    @if (facts.Count > 0)
+    {
+        <p class="facts">@string.Join(" · ", facts)</p>
+    }
+    @if (r.Tags.Count > 0)
+    {
+        <p class="tags">
+            @foreach (var tag in r.Tags)
+            {
+                <a href="/?tag=@Uri.EscapeDataString(tag.Name)">@tag.Name</a>
+            }
+        </p>
+    }
+
+    <h2>Ingredients</h2>
+    @foreach (var (group, items) in Runs.Consecutive(r.Ingredients, i => i.GroupName))
+    {
+        if (group is not null)
+        {
+            <h3>@group</h3>
+        }
+        <ul>
+            @foreach (var i in items)
+            {
+                var text = string.Join(" ", new[] { QuantityText.Format(i.Quantity, i.QuantityMax), i.Unit, i.Name }.Where(s => !string.IsNullOrEmpty(s)));
+                <li>@text@(i.Note is null ? "" : $" ({i.Note})")</li>
+            }
+        </ul>
+    }
+
+    <h2>Steps</h2>
+    @foreach (var (heading, items) in Runs.Consecutive(r.Steps, s => s.Section))
+    {
+        if (heading is not null)
+        {
+            <h3>@heading</h3>
+        }
+        <ol start="@stepNumber">
+            @foreach (var step in items)
+            {
+                <li>@step.Text</li>
+            }
+        </ol>
+        stepNumber += items.Count;
+    }
+
+    @if (r.Notes is not null)
+    {
+        <h2>Notes</h2>
+        <p class="notes">@r.Notes</p>
+    }
+
+    <p class="meta">Created @Model.TimeZone.Format(r.CreatedAt) · Updated @Model.TimeZone.Format(r.UpdatedAt)</p>
+
+    <p class="actions"><a href="/recipes/@r.Id/edit">Edit</a> · <a href="/recipes/@r.Id/delete">Delete</a></p>
+
+    @if (r.SourceText is not null)
+    {
+        <details class="source">
+            <summary>Source text</summary>
+            <pre>@r.SourceText</pre>
+        </details>
+    }
+</article>
