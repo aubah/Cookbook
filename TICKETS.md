@@ -121,3 +121,44 @@ No real AI call yet: production registers only `UnconfiguredRecipeParser`.
 - [ ] An HX `GET /?q=…` returns the partial (no `<html>`). A non-HX request returns the full page.
 - [ ] Filters with no hits → "No recipes match."; an empty DB → "No recipes yet. Paste one."
 - [ ] The README covers every item in Scope, and `git status` shows no `.db` files tracked.
+
+---
+
+## Ticket 7 — Single-Password Authentication
+
+**Scope**
+- Web: optional single-owner-password authentication (§6.8) with cookie auth, a runtime fallback authorization policy, `GET/POST /login`, `POST /logout`, a fixed-window rate limiter on `POST /login`, `X-Forwarded-Proto` handling, and a Log out button in the nav. `/health` is anonymous.
+- Docker: compose maps `COOKBOOK_PASSWORD` to `Auth__Password` and refuses to start without it. `.env.example` gains the variable.
+- README: how to set the password (user-secrets and `.env`), and exposing the app through a reverse proxy with HTTPS (the nginx `proxy_pass http://host.docker.internal:5180` example).
+
+**Done Criteria**
+- [ ] With no `Auth:Password`, every existing test still passes unchanged, and `/login` gives 303 to `/`.
+- [ ] With a password set: anonymous `GET /` → 302 to `/login?ReturnUrl=%2F`; an anonymous HX `GET /?q=x` → 401 with `HX-Redirect: /login`; anonymous `GET /health` → 200; static files (`/css/site.css`) → 200.
+- [ ] A wrong or blank password → 401 with "Wrong password." and no auth cookie. The correct password → 303 to a local `returnUrl` and sets an HttpOnly `Cookbook.Auth` cookie with SameSite=Lax. With that cookie `GET /` → 200.
+- [ ] An absolute `returnUrl` (`https://evil.example/`) → 303 to `/`, not off-site.
+- [ ] The 6th `POST /login` within a minute → 429 with "Too many attempts".
+- [ ] A login request with `X-Forwarded-Proto: https` gets a `Secure` cookie; plain HTTP does not.
+- [ ] `POST /logout` → 303 `/login`, and the next `GET /` is anonymous again (302).
+- [ ] `POST /login` without an antiforgery token → 400.
+- [ ] The password never appears in logs (a ListLogger captures a full login round-trip).
+- [ ] Manual: `docker compose up` without `COOKBOOK_PASSWORD` fails with a clear message; with it, the site asks for the password.
+
+---
+
+## Ticket 8 — Username, Hashed Password & Security Hardening
+
+**Scope**
+- Web: replace `Auth:Password` with `Auth:Username` + `Auth:PasswordHash` (Identity `PasswordHasher`, no new package), `Auth:Required`, fail-fast validation, enumeration-safe login with failure logging, the session fingerprint over username + hash (§6.8). The `hash-password` command (§6.9).
+- Hardening: security headers and CSP; `wwwroot/js/site.js` replaces the inline script and the `hx-on` attributes; the `htmx-config` meta tag; no `Server` header; a 1 MB request-body cap (§6.8).
+- Docker/README: `.env` gets `COOKBOOK_USERNAME` and `COOKBOOK_PASSWORD_HASH`, compose sets `Auth__Required=true`, and the README documents generating the hash locally and in Docker.
+
+**Done Criteria**
+- [ ] Ticket 7 behaviours still hold with username + hash: challenges, anonymous health/static/login, local-only `returnUrl`, rate limit, Secure cookie behind `X-Forwarded-Proto`, logout, antiforgery, session invalidation (now on username or hash change).
+- [ ] Wrong username, wrong password, blank fields → 401 "Wrong username or password.", with no cookie; the posted username is re-rendered and the password is not. The username matches case-insensitively and trimmed.
+- [ ] Each failed sign-in logs a `Warning` with the username (truncated to 64) and never the password. A full round-trip never logs the password or the hash.
+- [ ] Startup throws for: username without a hash, a hash without a username, an invalid hash, and `Auth:Required=true` with authentication off.
+- [ ] `hash-password` turns stdin input into a hash that `PasswordHasher` verifies. Under 12 characters or blank → exit 1. The server does not start.
+- [ ] Every response (including `/login` and `/health`) carries the §6.8 headers; HSTS only on HTTPS; no `Server` header.
+- [ ] No view contains `<script>` without `src`, a `style=` attribute or `hx-on`. The layout has the `htmx-config` meta tag with `includeIndicatorStyles: false` and `allowEval: false`.
+- [ ] A body over 1 MB is rejected (413).
+- [ ] Manual: in Docker, `docker compose run --rm cookbook hash-password` produces a hash. The container refuses to start without credentials. With them, sign-in works, and the browser shows no CSP violations while pasting, adding/removing rows and live search.

@@ -111,6 +111,8 @@ No browser/UI automation tests.
 | `Gemini:BaseUrl` | `https://generativelanguage.googleapis.com/v1beta/` | appsettings |
 | `Gemini:TimeoutSeconds` | 60 | appsettings |
 | `Ui:TimeZone` | `Europe/Sofia` | appsettings |
+| `Auth:Username`, `Auth:PasswordHash` | — (unset = authentication off) | The single owner (§6.8). The hash comes from `hash-password` (§6.9). User-secrets locally; in Docker `COOKBOOK_USERNAME` / `COOKBOOK_PASSWORD_HASH` from the gitignored `.env`. Never committed. |
+| `Auth:Required` | `false` | `true` makes startup fail while authentication is off. Docker sets it. |
 
 Gitignored (`Cookbook/.gitignore`): `*.db`, `*.db-*`, `data/`, `bin/`, `obj/`, `TestResults/`, `.vs/`, `*.user`.
 
@@ -364,6 +366,9 @@ The system instruction states:
 | `POST /recipes/{id}/delete` | Hard delete (cascade) → 303 `/`. |
 | `GET /editor/ingredient-row`, `GET /editor/step-row` | HTMX partial: one empty editor row with a new row key. |
 | `GET /health` | Health checks with a DbContext check: `200 {"status":"Healthy"}` / `503`. |
+| `GET /login` | Sign-in form: username, password and "Sign in". Query `returnUrl`. Anonymous (§6.8). |
+| `POST /login` | Form `username`, `password`, `returnUrl`. Correct → sign-in cookie, 303 to `returnUrl` if it is a local URL, else `/`. Any failure → 401 re-render with "Wrong username or password." (the username is kept, the password is not). More than 5 attempts per minute → 429 "Too many attempts. Try again in a minute.". Anonymous. |
+| `POST /logout` | Signs out → 303 `/login`. |
 
 ### 6.3 Recipe list
 
@@ -399,12 +404,52 @@ Every non-success page keeps the paste in the textarea (**Parse again**) and off
 ### 6.6 Layout & access
 
 - Nav: Recipes, Paste recipe, Add manually.
-- Kestrel listens on `Urls` = `http://localhost:5180` by default (localhost only). LAN access is an explicit opt-in that the README documents (`Urls=http://0.0.0.0:5180`), with the warning that anyone on the network can then edit and delete recipes. There is no authentication in v1.
+- Kestrel listens on `Urls` = `http://localhost:5180` by default (localhost only). LAN access is an explicit opt-in that the README documents (`Urls=http://0.0.0.0:5180`), with the warning that anyone on the network can then edit and delete recipes. Authentication is optional (§6.8).
 - Docker (optional): `Dockerfile` + `compose.yaml` in `Cookbook/`. Inside the container the app listens on `http://+:5180`; compose publishes it on `127.0.0.1:5180` only (LAN is the same opt-in, by editing the port mapping). The SQLite DB and DataProtection keys live in named volumes (`cookbook-data`, `cookbook-keys`).
 
 ### 6.7 Details
 
 Title; description; servings and times (`1 h 30 min` style; parts that are not set are omitted); tags (each links to `/?tag=`); ingredients grouped under `GroupName` in order (formatted quantity, unit, name, then note in parentheses); numbered steps with section headers; notes; created and updated times in `Ui:TimeZone`; the source text in a collapsed `<details>`; Edit and Delete links.
+
+### 6.8 Authentication & hardening (single owner)
+
+- **Credentials:** `Auth:Username` and `Auth:PasswordHash`, which is an ASP.NET Core Identity `PasswordHasher` hash (PBKDF2, salted, versioned format). The plain password is never stored, committed or logged. Generate a hash with `Cookbook.Web hash-password` (§6.9). There is one owner, with no account table, registration or password reset. To change the password, replace the hash.
+- **Off when both are blank** (local `dotnet run` and tests): every page is open, and startup logs one `Warning`: "Authentication is disabled: set Auth:Username and Auth:PasswordHash before exposing the app.".
+- **Misconfiguration fails fast:** if only one of the two is set, the hash is not a valid Identity hash, or `Auth:Required` is `true` while authentication is off, startup throws with a message naming the missing or bad setting. Docker sets `Auth:Required=true`.
+- **On when both are set:** every route requires the sign-in cookie except `GET /health`, `GET/POST /login` and static files.
+  - An anonymous normal request gets 302 to `/login?ReturnUrl=…`.
+  - An anonymous HTMX request gets 401 with `HX-Redirect: /login`.
+- **Credential check:** the username is compared case-insensitively (after trimming), in fixed time. The password hash is **always** verified, even when the username is wrong, so response time does not reveal the username. Any failure → the same "Wrong username or password." (no user enumeration). Every failure logs one `Warning` "Failed sign-in for user {User}", with the posted username truncated to 64 characters and control characters replaced by `?` (no log injection), and never the password.
+- **Session:**
+  - **Cookie:** `Cookbook.Auth`, HttpOnly, `SameSite=Lax`, persistent for 30 days with sliding expiration.
+  - **Secure flag:** the cookie is `Secure` when the request is HTTPS, including behind a reverse proxy. `X-Forwarded-Proto` is honoured, and nothing else from forwarded headers is.
+  - **Invalidation:** the cookie carries a fingerprint of the username plus the password hash, re-checked on every request. Changing either signs out every existing session.
+  - **Restarts:** cookies survive restarts because the DataProtection keys persist (Docker volume `cookbook-keys`).
+- **Brute force:** `POST /login` is rate-limited to 5 requests per minute across all clients. It is one global window because behind a proxy every client shares an IP.
+- When authentication is off, `GET /login` and `POST /login` give 303 to `/`.
+- **Nav:** when authentication is on and the user is signed in, the nav shows "Log out" (a POST form). The login page shows no nav links.
+- **Security headers (every response):**
+
+  | Header | Value |
+  |---|---|
+  | `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'` |
+  | `X-Content-Type-Options` | `nosniff` |
+  | `X-Frame-Options` | `DENY` |
+  | `Referrer-Policy` | `same-origin` |
+  | `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
+  | `Strict-Transport-Security` | `max-age=31536000`, on HTTPS requests only |
+
+  Kestrel sends no `Server` header.
+- **CSP rules:** there are no inline scripts, inline styles or `hx-on` attributes. Page JavaScript lives in `wwwroot/js/site.js`: the antiforgery header for HTMX, and row removal by event delegation on `.remove-row`. HTMX runs with `includeIndicatorStyles: false` and `allowEval: false`, set by a `htmx-config` meta tag.
+- **Request size:** request bodies are capped at 1 MB. The largest legitimate form is a 20 000-character paste.
+- **Public exposure** goes through a reverse proxy with HTTPS (README).
+
+### 6.9 `hash-password` command
+
+`dotnet run --project src/Cookbook.Web -- hash-password` (in Docker: `docker compose run --rm cookbook hash-password`):
+- Reads the password from standard input, without echo when the input is a terminal, and never from the command line, so it stays out of shell history.
+- Prints only the hash and exits 0. It never starts the web server or touches the database.
+- A blank password, or one under 12 characters, exits 1 with an error on standard error.
 
 ---
 
@@ -412,7 +457,7 @@ Title; description; servings and times (`1 h 30 min` style; parts that are not s
 
 Out of scope. Do not build, stub or "prepare" these:
 
-1. Accounts, multi-user support, login or authentication.
+1. Multiple users, an account table, registration, roles, password reset, 2FA, or external/OAuth login. (A single configured owner, §6.8, is allowed.)
 2. Cloud hosting or deployment (a local Docker container is allowed, §6.6).
 3. Meal planning, shopping lists, nutrition or calories.
 4. Servings scaling and unit conversion.

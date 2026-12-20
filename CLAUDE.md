@@ -37,4 +37,5 @@ Zero warnings. Never suppress analyzers, skip tests or weaken assertions to get 
 
 ## Data hygiene
 
-- Never commit `*.db`, `data/`, `.env`, or a Gemini API key. The key lives only in `dotnet user-secrets` (local runs) or the gitignored `.env` (Docker); `.env.example` is the only committed env file and stays empty.
+- Never commit `*.db`, `data/`, `.env`, a Gemini API key or the `Auth:PasswordHash`. Secrets live only in `dotnet user-secrets` (local runs) or the gitignored `.env` (Docker); `.env.example` is the only committed env file and stays empty. Never log the password or its hash.
+- No inline scripts, inline styles or `hx-on` in views: the CSP forbids them (SPEC §6.8). Page JS goes in `wwwroot/js/site.js`.

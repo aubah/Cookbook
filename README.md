@@ -21,6 +21,36 @@ Without a key the app still runs: **Add manually** works, and **Paste recipe** s
 
 **Data use:** on the free tier, Google may use your prompts to improve Google's products. Recipes are not sensitive, but don't paste personal data.
 
+## Sign-in (username and password)
+
+The app has one owner: a username plus a **password hash**. The password itself is never stored. The hash is a salted PBKDF2 hash from ASP.NET Core Identity, so even someone who reads your `.env` or user-secrets can't get the password back.
+
+1. **Make a hash.** The command asks for the password twice, without showing it, and prints only the hash. It needs at least 12 characters.
+
+   ```bash
+   dotnet run --project src/Cookbook.Web -- hash-password      # local
+   docker compose run --rm cookbook hash-password              # Docker
+   ```
+
+2. **Store the username and the hash:**
+   - **Local:**
+     ```bash
+     dotnet user-secrets --project src/Cookbook.Web set "Auth:Username" "<username>"
+     dotnet user-secrets --project src/Cookbook.Web set "Auth:PasswordHash" "<hash>"
+     ```
+     With neither set, local `dotnet run` stays open, which is fine on localhost only.
+   - **Docker:** put `COOKBOOK_USERNAME` and `COOKBOOK_PASSWORD_HASH` in `.env`. The container **refuses to start** without them.
+
+Once signed in, the browser stays signed in for 30 days. **Log out** is in the nav. To change the password, make a new hash, replace it and restart: every signed-in browser is signed out.
+
+**What protects the app:**
+- **Brute force:** after 5 attempts a minute, sign-in is blocked for the rest of that minute.
+- **Username guessing:** every failure gives the same "Wrong username or password.".
+- **Visible attacks:** each failed sign-in is logged as a Warning.
+- **Injected scripts and clickjacking:** a strict Content-Security-Policy and the other standard security headers block them.
+- **Cross-site requests:** antiforgery tokens on every form, plus SameSite cookies.
+- **Oversized requests:** request bodies are capped at 1 MB.
+
 ## Run
 
 ```bash
@@ -35,22 +65,41 @@ Open <http://localhost:5180>. By default the app listens on **localhost only**.
 dotnet run --project src/Cookbook.Web --urls http://0.0.0.0:5180
 ```
 
-Then open `http://<your PC's IP>:5180` on the phone. The app has **no login**, so anyone on your network can then view, edit and delete recipes. Do this only on a network you trust. Windows Firewall may also ask to allow the port.
+Then open `http://<your PC's IP>:5180` on the phone. **Set up sign-in first** (above). Without it, anyone on your network can view, edit and delete recipes. Windows Firewall may also ask to allow the port.
 
 ## Run in Docker
 
-The image needs no .NET SDK on the host. User-secrets don't exist inside a container, so the key comes from a gitignored `.env` file next to `compose.yaml` instead:
+The image needs no .NET SDK on the host. User-secrets don't exist inside a container, so the key and the sign-in come from a gitignored `.env` file next to `compose.yaml` instead:
 
 ```bash
-cp .env.example .env        # then put your key after GEMINI_API_KEY=
+cp .env.example .env        # fill in GEMINI_API_KEY, COOKBOOK_USERNAME, COOKBOOK_PASSWORD_HASH
 docker compose up -d --build
 ```
 
-Open <http://localhost:5180>. Stop the app with `docker compose down`; your data is kept. `GEMINI_API_KEY` can also come from your shell environment. **Never commit `.env`.**
+Open <http://localhost:5180> and sign in. Stop the app with `docker compose down`; your data is kept. The variables can also come from your shell environment. **Never commit `.env`.**
 
-- The port is published on `127.0.0.1` only. For phone/LAN access, change the mapping in `compose.yaml` to `"5180:5180"`. The same no-login warning as above applies.
+- The port is published on `127.0.0.1` only. For phone/LAN access, change the mapping in `compose.yaml` to `"5180:5180"`.
 - The database lives in the `cookbook-data` Docker volume. **Backup:** `docker compose cp cookbook:/app/data ./backup` (run it while the app is stopped, or accept a possibly mid-write copy). `docker compose down -v` **deletes** the volume and all recipes.
 - Don't run the container and `dotnet run` at the same time: both use port 5180, and they have separate databases.
+
+### Public access through a reverse proxy (nginx)
+
+Keep the `127.0.0.1` port mapping and let nginx forward to it. From an nginx container on Docker Desktop, the app is at `http://host.docker.internal:5180`. On Linux, add `extra_hosts: ["host.docker.internal:host-gateway"]` to the nginx service. **Use HTTPS**, or the password crosses the internet in plain text.
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name cookbook.example.com;
+    # ssl_certificate / ssl_certificate_key ...
+
+    location / {
+        proxy_pass http://host.docker.internal:5180;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;   # makes the sign-in cookie Secure
+        proxy_read_timeout 90s;                       # AI parsing can take up to ~60 s
+    }
+}
+```
 
 ## Data
 

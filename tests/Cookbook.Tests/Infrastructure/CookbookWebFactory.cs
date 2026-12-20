@@ -19,10 +19,13 @@ public sealed class CookbookWebFactory : WebApplicationFactory<Program>
         $"Data Source=cookbook-tests-{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
 
     private readonly Action<IServiceCollection>? _configureServices;
+    private readonly IReadOnlyDictionary<string, string>? _settings;
 
-    public CookbookWebFactory(Action<IServiceCollection>? configureServices = null)
+    /// <param name="settings">Extra configuration, e.g. <see cref="TestOwner.Settings"/> to turn authentication on (SPEC §6.8).</param>
+    public CookbookWebFactory(Action<IServiceCollection>? configureServices = null, IReadOnlyDictionary<string, string>? settings = null)
     {
         _configureServices = configureServices;
+        _settings = settings;
         Connection = new SqliteConnection(_connectionString);
         Connection.Open();
     }
@@ -35,6 +38,11 @@ public sealed class CookbookWebFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Cookbook", _connectionString);
+        foreach (var (key, value) in _settings ?? new Dictionary<string, string>())
+        {
+            builder.UseSetting(key, value);
+        }
+
         builder.ConfigureTestServices(services =>
         {
             _configureServices?.Invoke(services);

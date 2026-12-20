@@ -6,21 +6,21 @@ namespace Cookbook.Tests.Infrastructure;
 /// <summary>Posts forms the way the browser does: antiforgery token from the layout meta tag plus the cookie.</summary>
 internal static partial class Forms
 {
-    public static async Task<string> GetAntiforgeryTokenAsync(HttpClient client)
+    public static async Task<string> GetAntiforgeryTokenAsync(HttpClient client, string page = "/")
     {
-        var html = await client.GetStringAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken);
+        var html = await client.GetStringAsync(new Uri(page, UriKind.Relative), TestContext.Current.CancellationToken);
         return AntiforgeryMeta().Match(html) is { Success: true } m
             ? m.Groups[1].Value
             : throw new InvalidOperationException("antiforgery-token meta tag not found");
     }
 
     public static async Task<HttpResponseMessage> PostAsync(
-        HttpClient client, string path, IEnumerable<KeyValuePair<string, string>> fields, bool antiforgery = true)
+        HttpClient client, string path, IEnumerable<KeyValuePair<string, string>> fields, bool antiforgery = true, string tokenPage = "/")
     {
         var all = fields.ToList();
         if (antiforgery)
         {
-            all.Add(new("__RequestVerificationToken", await GetAntiforgeryTokenAsync(client)));
+            all.Add(new("__RequestVerificationToken", await GetAntiforgeryTokenAsync(client, tokenPage)));
         }
 
         using var content = new FormUrlEncodedContent(all);

@@ -32,3 +32,8 @@ ul.recipes li > a { font-weight: 600; margin-right: auto; }
 /* Details */
 .actions { display: flex; gap: 1rem; align-items: center; }
 .facts { color: var(--pico-muted-color); }
+
+/* Auth */
+.logout { margin: 0; }
+.logout button { margin: 0; padding: .3rem .8rem; }
+article.login { max-width: 24rem; margin: 3rem auto; }

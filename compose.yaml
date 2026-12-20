@@ -4,12 +4,16 @@ services:
     image: cookbook:local
     restart: unless-stopped
     ports:
-      # Localhost only. For phone/LAN access change to "5180:5180" (no login: anyone on the network can edit).
+      # Localhost only: a reverse proxy reaches it via http://host.docker.internal:5180 (README). LAN: "5180:5180".
       - "127.0.0.1:5180:5180"
     environment:
       # From the shell or the gitignored .env next to this file. Empty = paste flow shows "not configured".
       Gemini__ApiKey: ${GEMINI_API_KEY:-}
       Gemini__Model: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
+      # SPEC §6.8: the app refuses to start without credentials. Hash: docker compose run --rm cookbook hash-password
+      Auth__Required: "true"
+      Auth__Username: ${COOKBOOK_USERNAME:-}
+      Auth__PasswordHash: ${COOKBOOK_PASSWORD_HASH:-}
     volumes:
       - cookbook-data:/app/data
       - cookbook-keys:/home/app/.aspnet/DataProtection-Keys
