@@ -1,4 +1,5 @@
 using Cookbook.Core.Parsing;
+using Cookbook.Core.Settings;
 using Cookbook.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -55,6 +56,10 @@ public sealed class CookbookWebFactory : WebApplicationFactory<Program>
         using var scope = Services.CreateScope();
         return await query(scope.ServiceProvider.GetRequiredService<CookbookDbContext>());
     }
+
+    /// <summary>Turns the SPEC §6.10 "Show tags" setting on (it is off by default).</summary>
+    public Task ShowTagsAsync() =>
+        SeedAsync(new AppSetting { Key = AppSetting.ShowTags, Value = "true" });
 
     public async Task SeedAsync(params object[] entities)
     {

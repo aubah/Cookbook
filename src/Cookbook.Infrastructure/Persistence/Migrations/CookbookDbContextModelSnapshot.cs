@@ -158,6 +158,21 @@ namespace Cookbook.Infrastructure.Persistence.Migrations
                     b.ToTable("RecipeTags", (string)null);
                 });
 
+            modelBuilder.Entity("Cookbook.Core.Settings.AppSetting", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("Settings", (string)null);
+                });
+
             modelBuilder.Entity("Cookbook.Core.Recipes.Ingredient", b =>
                 {
                     b.HasOne("Cookbook.Core.Recipes.Recipe", null)

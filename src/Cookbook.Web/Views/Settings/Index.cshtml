@@ -1,0 +1,14 @@
+@model SettingsViewModel
+@{
+    ViewData["Title"] = "Settings";
+}
+<h1 class="h2 mb-3">Settings</h1>
+<form method="post" action="/settings" class="card card-body settings-card">
+    @Html.AntiForgeryToken()
+    <div class="form-check form-switch mb-1">
+        <input type="checkbox" name="showTags" value="true" id="showTags" class="form-check-input" role="switch" checked="@Model.ShowTags" />
+        <label class="form-check-label" for="showTags">Show tags</label>
+    </div>
+    <p class="small text-body-secondary mb-3">Shows tags in the recipe list and on recipe pages. The editor always shows them.</p>
+    <div><button type="submit" class="btn btn-primary">Save</button></div>
+</form>

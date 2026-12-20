@@ -9,6 +9,7 @@ public sealed partial class SearchTests
     private static async Task<CookbookWebFactory> SeededAsync()
     {
         var factory = new CookbookWebFactory();
+        await factory.ShowTagsAsync(); // SPEC §6.10: these tests cover the tags-visible behaviour
         await factory.SeedAsync(
             TestRecipes.With("пиле на скара", ["пилешки бутчета", "Olive Oil"], "скара, chicken", TestRecipes.T0),
             TestRecipes.With("Beef Kebab", ["beef", "onion"], "скара, bbq", TestRecipes.T0.AddMinutes(1)),

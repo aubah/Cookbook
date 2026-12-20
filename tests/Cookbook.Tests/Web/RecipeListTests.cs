@@ -17,6 +17,7 @@ public sealed class RecipeListTests
         var computedTotal = new Recipe { Title = "Kebapche", PrepMinutes = 10, CookMinutes = 20, CreatedAt = T0.AddMinutes(1), UpdatedAt = T0 };
         var partialTimes = new Recipe { Title = "Salad", PrepMinutes = 7, CreatedAt = T0.AddMinutes(2), UpdatedAt = T0 };
         await factory.SeedAsync(explicitTotal, computedTotal, partialTimes);
+        await factory.ShowTagsAsync(); // SPEC §6.10: tags are hidden by default
 
         var html = await client.GetStringAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken);
 

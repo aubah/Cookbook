@@ -166,6 +166,13 @@ Gitignored (`Cookbook/.gitignore`): `*.db`, `*.db-*`, `data/`, `bin/`, `obj/`, `
 | `Name` | TEXT NOT NULL | ≤ 200 |
 | `Note` | TEXT NULL | "finely chopped", "to taste"; ≤ 200 |
 
+**`Settings`** (app-wide preferences, one row per key)
+
+| Column | Type | Notes |
+|---|---|---|
+| `Key` | TEXT PK | e.g. `ShowTags` |
+| `Value` | TEXT NOT NULL | `ShowTags`: `true` / `false`; a missing row means `false` |
+
 **`Steps`**
 
 | Column | Type | Notes |
@@ -369,6 +376,8 @@ The system instruction states:
 | `GET /login` | Sign-in form: username, password and "Sign in". Query `returnUrl`. Anonymous (§6.8). |
 | `POST /login` | Form `username`, `password`, `returnUrl`. Correct → sign-in cookie, 303 to `returnUrl` if it is a local URL, else `/`. Any failure → 401 re-render with "Wrong username or password." (the username is kept, the password is not). More than 5 attempts per minute → 429 "Too many attempts. Try again in a minute.". Anonymous. |
 | `POST /logout` | Signs out → 303 `/login`. |
+| `GET /settings` | Settings page (§6.10): a "Show tags" checkbox and "Save". |
+| `POST /settings` | Form `showTags` (checkbox: `true` when checked, absent otherwise). Saves → 303 `/settings`. |
 
 ### 6.3 Recipe list
 
@@ -377,6 +386,7 @@ The system instruction states:
 - A search box (`q`, HTMX `hx-get` with `hx-trigger="input changed delay:300ms"` and `hx-push-url`) matches per §4.5.
 - Tag chips: every tag with its recipe count, sorted by name. Clicking one sets `tag`. `q` and `tag` combine with AND.
 - Empty states: "No recipes yet. Paste one." when there are no recipes at all. "No recipes match." when filters are active.
+- When tags are hidden (§6.10): rows show no tags, there are no tag chips, and `tag` is ignored (no filtering, no active-tag badge). `q` still matches tag text.
 
 ### 6.4 Editor (create and update)
 
@@ -403,7 +413,7 @@ Every non-success page keeps the paste in the textarea (**Parse again**) and off
 
 ### 6.6 Layout & access
 
-- Nav: Recipes, Paste recipe, Add manually.
+- Nav: Recipes, Paste recipe, Add manually, Settings.
 - **Styling:** Bootstrap 5.3 CSS at `wwwroot/lib/bootstrap/bootstrap.min.css`, plus a small `wwwroot/css/site.css` for app-specific classes. Bootstrap JS is not loaded; on narrow screens the nav links wrap instead of collapsing.
 - **Mobile:** every page is usable at 375 px wide with no horizontal scrolling. Editor rows stack on phones and sit on one line from the `md` breakpoint.
 - **Dark mode** follows the system setting: `site.js` sets `data-bs-theme` from `prefers-color-scheme`, and follows changes.
@@ -412,7 +422,7 @@ Every non-success page keeps the paste in the textarea (**Parse again**) and off
 
 ### 6.7 Details
 
-Title; description; servings and times (`1 h 30 min` style; parts that are not set are omitted); tags (each links to `/?tag=`); ingredients grouped under `GroupName` in order (formatted quantity, unit, name, then note in parentheses); numbered steps with section headers; notes; created and updated times in `Ui:TimeZone`; the source text in a collapsed `<details>`; Edit and Delete links.
+Title; description; servings and times (`1 h 30 min` style; parts that are not set are omitted); tags (each links to `/?tag=`; only when shown, §6.10); ingredients grouped under `GroupName` in order (formatted quantity, unit, name, then note in parentheses); numbered steps with section headers; notes; created and updated times in `Ui:TimeZone`; the source text in a collapsed `<details>`; Edit and Delete links.
 
 ### 6.8 Authentication & hardening (single owner)
 
@@ -453,6 +463,13 @@ Title; description; servings and times (`1 h 30 min` style; parts that are not s
 - Reads the password from standard input, without echo when the input is a terminal, and never from the command line, so it stays out of shell history.
 - Prints only the hash and exits 0. It never starts the web server or touches the database.
 - A blank password, or one under 12 characters, exits 1 with an error on standard error.
+
+### 6.10 Settings: show or hide tags
+
+- One app-wide setting, **Show tags**, stored in `Settings` (`ShowTags`), so it is the same on every device. It is **off by default**, when no row exists.
+- **Off:** tags appear nowhere when reading: the list rows, tag chips and active-tag badge (§6.3), and the details page (§6.7). `?tag=` is ignored.
+- **On:** everything behaves as in §6.3 and §6.7.
+- **The editor always shows the Tags field** (create and edit), whatever the setting, and saving always stores the tags. Hiding never deletes data.
 
 ---
 

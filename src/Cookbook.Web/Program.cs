@@ -1,5 +1,6 @@
 using Cookbook.Infrastructure.Persistence;
 using Cookbook.Infrastructure.Recipes;
+using Cookbook.Infrastructure.Settings;
 using Cookbook.Web;
 using Cookbook.Web.Health;
 using Cookbook.Web.Startup;
@@ -26,6 +27,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(new DisplayTimeZone(
     TimeZoneInfo.FindSystemTimeZoneById(builder.Configuration["Ui:TimeZone"] ?? "Europe/Sofia")));
 builder.Services.AddScoped<RecipeStore>();
+builder.Services.AddScoped<SettingsStore>();
 builder.Services.AddRecipeParser(builder.Configuration);
 builder.Services.AddOwnerAuthentication(builder.Configuration);
 // Recipes are often Bulgarian: emit Cyrillic as-is instead of &#x...; entities (output stays HTML-safe).

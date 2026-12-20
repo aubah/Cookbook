@@ -40,6 +40,7 @@ public sealed class DetailsTests
         using var client = factory.CreateClient();
         var recipe = SampleRecipe();
         await factory.SeedAsync(recipe);
+        await factory.ShowTagsAsync(); // SPEC §6.10: tags are hidden by default
 
         using var response = await client.GetAsync(new Uri($"/recipes/{recipe.Id}", UriKind.Relative), TestContext.Current.CancellationToken);
         var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);

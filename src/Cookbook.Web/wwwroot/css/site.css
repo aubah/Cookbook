@@ -37,3 +37,5 @@
 @media (max-width: 767.98px) {
     .editor-row { padding-bottom: .5rem; border-bottom: var(--bs-border-width) solid var(--bs-border-color); }
 }
+
+.settings-card { max-width: 32rem; }

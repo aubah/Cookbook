@@ -17,9 +17,12 @@
                 <li class="list-group-item">
                     <div class="recipe-title"><a href="/recipes/@recipe.Id">@recipe.Title</a></div>
                     <div class="d-flex flex-wrap align-items-center gap-2 mt-1 small text-body-secondary">
-                        @foreach (var tag in recipe.Tags)
+                        @if (Model.ShowTags)
                         {
-                            <span class="tag badge rounded-pill text-bg-secondary">@tag.Name</span>
+                            foreach (var tag in recipe.Tags)
+                            {
+                                <span class="tag badge rounded-pill text-bg-secondary">@tag.Name</span>
+                            }
                         }
                         @if (total is { } minutes)
                         {

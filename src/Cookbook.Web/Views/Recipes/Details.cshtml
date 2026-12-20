@@ -19,7 +19,7 @@
     {
         <p class="facts text-body-secondary">@string.Join(" · ", facts)</p>
     }
-    @if (r.Tags.Count > 0)
+    @if (Model.ShowTags && r.Tags.Count > 0)
     {
         <p class="tags d-flex flex-wrap gap-1">
             @foreach (var tag in r.Tags)

@@ -1,26 +1,32 @@
 using Cookbook.Core.Editing;
 using Cookbook.Core.Text;
 using Cookbook.Infrastructure.Recipes;
+using Cookbook.Infrastructure.Settings;
 using Cookbook.Web.Models;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Cookbook.Web.Controllers;
 
-public sealed class RecipesController(RecipeStore store, DisplayTimeZone timeZone) : Controller
+public sealed class RecipesController(RecipeStore store, SettingsStore settings, DisplayTimeZone timeZone) : Controller
 {
-    /// <summary>Recipe list, newest first, filtered by <c>q</c> and <c>tag</c> (SPEC §6.3). HTMX → the list partial.</summary>
+    /// <summary>
+    /// Recipe list, newest first, filtered by <c>q</c> and <c>tag</c> (SPEC §6.3). HTMX → the list partial. While tags
+    /// are hidden (§6.10) <c>tag</c> is ignored and no tag counts are loaded.
+    /// </summary>
     [HttpGet("/")]
     public async Task<IActionResult> Index([FromQuery] string? q, [FromQuery] string? tag, CancellationToken cancellationToken)
     {
-        var recipes = await store.ListAsync(q, tag, cancellationToken);
+        var showTags = await settings.GetShowTagsAsync(cancellationToken);
+        var activeTag = showTags ? tag : null;
+        var recipes = await store.ListAsync(q, activeTag, cancellationToken);
         var anyRecipes = recipes.Count > 0 || await store.AnyAsync(cancellationToken);
         if (Request.WantsPartial())
         {
-            return PartialView("_RecipeList", new RecipeListViewModel(recipes, [], q, tag, anyRecipes));
+            return PartialView("_RecipeList", new RecipeListViewModel(recipes, [], q, activeTag, anyRecipes, showTags));
         }
 
-        var tags = await store.TagCountsAsync(cancellationToken);
-        return View(new RecipeListViewModel(recipes, tags, q, tag, anyRecipes));
+        var tags = showTags ? await store.TagCountsAsync(cancellationToken) : [];
+        return View(new RecipeListViewModel(recipes, tags, q, activeTag, anyRecipes, showTags));
     }
 
     [HttpGet("/recipes/new")]
@@ -62,7 +68,7 @@ public sealed class RecipesController(RecipeStore store, DisplayTimeZone timeZon
     [HttpGet("/recipes/{id:int}")]
     public async Task<IActionResult> Details(int id, CancellationToken cancellationToken) =>
         await store.FindAsync(id, cancellationToken) is { } recipe
-            ? View(new DetailsViewModel(recipe, timeZone))
+            ? View(new DetailsViewModel(recipe, timeZone, await settings.GetShowTagsAsync(cancellationToken)))
             : NotFound();
 
     [HttpGet("/recipes/{id:int}/edit")]

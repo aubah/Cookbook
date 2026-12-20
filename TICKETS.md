@@ -177,3 +177,19 @@ No real AI call yet: production registers only `UnconfiguredRecipeParser`.
 - [ ] The CSP and view-hygiene tests still pass (no inline scripts or styles).
 - [ ] `site.js` sets `data-bs-theme` from `prefers-color-scheme`.
 - [ ] Manual: headless-browser screenshots at 375 px (list, editor, details, paste, login) show no horizontal overflow and readable, stacked forms; a desktop-width editor shows ingredient rows on one line.
+
+---
+
+## Ticket 10 — Show/Hide Tags Setting
+
+**Scope**
+- Core: an `AppSetting` entity (`Key`, `Value`). Infrastructure: the `Settings` table in a new migration and a `SettingsStore` with `GetShowTagsAsync` / `SetShowTagsAsync` (§3.2).
+- Web: `GET/POST /settings` with a "Show tags" checkbox, and a Settings link in the nav. The list (full page and HTMX partial) and the details page honour the setting (§6.3, §6.10). The editor is unchanged and always shows Tags.
+
+**Done Criteria**
+- [ ] Default (no row): `GET /` shows no tag badges and no tag chips. `GET /?tag=x` lists every recipe and shows no active-tag badge. The details page shows no tags. The HX partial shows no tags.
+- [ ] `q` still finds a recipe by its tag text while tags are hidden.
+- [ ] After `POST /settings` with `showTags=true` (→ 303 `/settings`), tags, chips, the `tag` filter and details tags all behave as in Ticket 6. `POST /settings` without `showTags` hides them again.
+- [ ] `GET /settings` reflects the saved value (the checkbox is `checked` only when on); `POST /settings` without an antiforgery token → 400.
+- [ ] The editor (new, edit, paste-pick) shows the Tags field and saves tags while tags are hidden.
+- [ ] The migration creates `Settings`; earlier tests that assert visible tags set `ShowTags` on in their setup, with no assertion changed.
