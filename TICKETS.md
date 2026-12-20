@@ -162,3 +162,18 @@ No real AI call yet: production registers only `UnconfiguredRecipeParser`.
 - [ ] No view contains `<script>` without `src`, a `style=` attribute or `hx-on`. The layout has the `htmx-config` meta tag with `includeIndicatorStyles: false` and `allowEval: false`.
 - [ ] A body over 1 MB is rejected (413).
 - [ ] Manual: in Docker, `docker compose run --rm cookbook hash-password` produces a hash. The container refuses to start without credentials. With them, sign-in works, and the browser shows no CSP violations while pasting, adding/removing rows and live search.
+
+---
+
+## Ticket 9 — Bootstrap Styling & Mobile Layout
+
+**Scope**
+- Replace Pico with vendored Bootstrap 5.3 CSS (§2.1, §6.6). Convert every view to Bootstrap classes, keeping element names, attributes and order that the tests rely on. Rewrite `site.css` for the app's own classes. `site.js` gains the dark-mode switch, and row removal uses `.editor-row`.
+- No Bootstrap JS, no new endpoints, no behaviour change.
+
+**Done Criteria**
+- [ ] Every existing test passes **unchanged**.
+- [ ] The layout links `/lib/bootstrap/bootstrap.min.css` and not Pico; `wwwroot/lib/pico` is gone; no Bootstrap JS is referenced.
+- [ ] The CSP and view-hygiene tests still pass (no inline scripts or styles).
+- [ ] `site.js` sets `data-bs-theme` from `prefers-color-scheme`.
+- [ ] Manual: headless-browser screenshots at 375 px (list, editor, details, paste, login) show no horizontal overflow and readable, stacked forms; a desktop-width editor shows ingredient rows on one line.

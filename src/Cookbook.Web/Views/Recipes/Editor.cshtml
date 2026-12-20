@@ -3,10 +3,10 @@
     ViewData["Title"] = Model.Heading;
     var d = Model.Draft;
 }
-<h1>@Model.Heading</h1>
+<h1 class="h2 mb-3">@Model.Heading</h1>
 @if (Model.SourceText is not null)
 {
-    <details class="source" open>
+    <details class="source mb-3" open>
         <summary>Source text</summary>
         <pre class="source-text">@Model.SourceText</pre>
     </details>
@@ -18,28 +18,32 @@
         <input type="hidden" name="SourceText" value="@Model.SourceText" />
     }
     <span class="error">@Model.Error("SourceText")</span>
-    <label>Title <input name="Title" value="@d.Title" required maxlength="@RecipeValidator.MaxTitle" /></label>
-    <span class="error">@Model.Error("Title")</span>
-
-    <label>Description <textarea name="Description" rows="2">@d.Description</textarea></label>
-    <span class="error">@Model.Error("Description")</span>
-
-    <div class="numbers">
-        <label>Servings <input name="Servings" value="@d.Servings" size="4" /></label>
-        <label>Prep minutes <input name="PrepMinutes" value="@d.PrepMinutes" size="4" /></label>
-        <label>Cook minutes <input name="CookMinutes" value="@d.CookMinutes" size="4" /></label>
-        <label>Total minutes <input name="TotalMinutes" value="@d.TotalMinutes" size="4" /></label>
+    <div class="mb-3">
+        <label class="form-label d-block">Title <input name="Title" value="@d.Title" class="form-control" required maxlength="@RecipeValidator.MaxTitle" /></label>
+        <span class="error">@Model.Error("Title")</span>
     </div>
-    @foreach (var field in new[] { "Servings", "PrepMinutes", "CookMinutes", "TotalMinutes" })
-    {
-        if (Model.Error(field) is { } error)
-        {
-            <span class="error">@error</span>
-        }
-    }
 
-    <fieldset>
-        <legend>Ingredients</legend>
+    <div class="mb-3">
+        <label class="form-label d-block">Description <textarea name="Description" rows="2" class="form-control">@d.Description</textarea></label>
+        <span class="error">@Model.Error("Description")</span>
+    </div>
+
+    <div class="numbers row g-2 mb-3">
+        <div class="col-6 col-md-3"><label class="form-label d-block">Servings <input name="Servings" value="@d.Servings" class="form-control" inputmode="numeric" /></label></div>
+        <div class="col-6 col-md-3"><label class="form-label d-block">Prep minutes <input name="PrepMinutes" value="@d.PrepMinutes" class="form-control" inputmode="numeric" /></label></div>
+        <div class="col-6 col-md-3"><label class="form-label d-block">Cook minutes <input name="CookMinutes" value="@d.CookMinutes" class="form-control" inputmode="numeric" /></label></div>
+        <div class="col-6 col-md-3"><label class="form-label d-block">Total minutes <input name="TotalMinutes" value="@d.TotalMinutes" class="form-control" inputmode="numeric" /></label></div>
+        @foreach (var field in new[] { "Servings", "PrepMinutes", "CookMinutes", "TotalMinutes" })
+        {
+            if (Model.Error(field) is { } error)
+            {
+                <span class="error col-12">@error</span>
+            }
+        }
+    </div>
+
+    <fieldset class="card card-body mb-3">
+        <legend class="h5">Ingredients</legend>
         <span class="error">@Model.Error("Ingredients")</span>
         <div id="ingredient-rows">
             @foreach (var row in d.Ingredients)
@@ -47,11 +51,11 @@
                 <partial name="_IngredientRow" model="new RowModel<IngredientDraft>(row, Model.Errors)" />
             }
         </div>
-        <button type="button" hx-get="/editor/ingredient-row" hx-target="#ingredient-rows" hx-swap="beforeend">+ Ingredient</button>
+        <div><button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/editor/ingredient-row" hx-target="#ingredient-rows" hx-swap="beforeend">+ Ingredient</button></div>
     </fieldset>
 
-    <fieldset>
-        <legend>Steps</legend>
+    <fieldset class="card card-body mb-3">
+        <legend class="h5">Steps</legend>
         <span class="error">@Model.Error("Steps")</span>
         <div id="step-rows">
             @foreach (var row in d.Steps)
@@ -59,22 +63,26 @@
                 <partial name="_StepRow" model="new RowModel<StepDraft>(row, Model.Errors)" />
             }
         </div>
-        <button type="button" hx-get="/editor/step-row" hx-target="#step-rows" hx-swap="beforeend">+ Step</button>
+        <div><button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/editor/step-row" hx-target="#step-rows" hx-swap="beforeend">+ Step</button></div>
     </fieldset>
 
-    <label>Tags (comma-separated) <input name="Tags" value="@d.Tags" /></label>
-    <span class="error">@Model.Error("Tags")</span>
+    <div class="mb-3">
+        <label class="form-label d-block">Tags (comma-separated) <input name="Tags" value="@d.Tags" class="form-control" /></label>
+        <span class="error">@Model.Error("Tags")</span>
+    </div>
 
-    <label>Notes <textarea name="Notes" rows="3">@d.Notes</textarea></label>
-    <span class="error">@Model.Error("Notes")</span>
+    <div class="mb-3">
+        <label class="form-label d-block">Notes <textarea name="Notes" rows="3" class="form-control">@d.Notes</textarea></label>
+        <span class="error">@Model.Error("Notes")</span>
+    </div>
 
-    <button type="submit">Save</button>
+    <button type="submit" class="btn btn-primary">Save</button>
     @* After Save, so pressing Enter in a field never confirms a duplicate (implicit submission uses the first button). *@
     @if (Model.Duplicate is { } duplicate)
     {
-        <p class="warning">
-            A recipe named “@duplicate.Title” already exists. <a href="/recipes/@duplicate.Id">Open it</a>
-            <button type="submit" name="confirmDuplicate" value="true">Save anyway</button>
-        </p>
+        <div class="warning alert alert-warning mt-3">
+            A recipe named “@duplicate.Title” already exists. <a href="/recipes/@duplicate.Id" class="alert-link">Open it</a>
+            <button type="submit" name="confirmDuplicate" value="true" class="btn btn-sm btn-warning ms-2">Save anyway</button>
+        </div>
     }
 </form>

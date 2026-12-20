@@ -45,7 +45,7 @@ D27 chose Blazor Server. The owner then asked to follow the JobFinder guidelines
 | Concern | Choice |
 |---|---|
 | Runtime | .NET 10 (`net10.0`, LTS), built with the installed SDK 11 (D28) |
-| Web | ASP.NET Core **MVC** + Razor views + **HTMX** + **Pico CSS** (both vendored, no CDN, no JS/CSS build step) |
+| Web | ASP.NET Core **MVC** + Razor views + **HTMX** + **Bootstrap 5.3 CSS** (both vendored, no CDN, no JS/CSS build step; Bootstrap's JavaScript is not used) |
 | Data | EF Core + SQLite; migrations applied automatically on startup (D7) |
 | AI | Gemini API (free tier, Flash-Lite model) over REST with `HttpClient`; no SDK (D23, D25) |
 | Time | `TimeProvider` (BCL); tests use `FakeTimeProvider` |
@@ -404,6 +404,9 @@ Every non-success page keeps the paste in the textarea (**Parse again**) and off
 ### 6.6 Layout & access
 
 - Nav: Recipes, Paste recipe, Add manually.
+- **Styling:** Bootstrap 5.3 CSS at `wwwroot/lib/bootstrap/bootstrap.min.css`, plus a small `wwwroot/css/site.css` for app-specific classes. Bootstrap JS is not loaded; on narrow screens the nav links wrap instead of collapsing.
+- **Mobile:** every page is usable at 375 px wide with no horizontal scrolling. Editor rows stack on phones and sit on one line from the `md` breakpoint.
+- **Dark mode** follows the system setting: `site.js` sets `data-bs-theme` from `prefers-color-scheme`, and follows changes.
 - Kestrel listens on `Urls` = `http://localhost:5180` by default (localhost only). LAN access is an explicit opt-in that the README documents (`Urls=http://0.0.0.0:5180`), with the warning that anyone on the network can then edit and delete recipes. Authentication is optional (§6.8).
 - Docker (optional): `Dockerfile` + `compose.yaml` in `Cookbook/`. Inside the container the app listens on `http://+:5180`; compose publishes it on `127.0.0.1:5180` only (LAN is the same opt-in, by editing the port mapping). The SQLite DB and DataProtection keys live in named volumes (`cookbook-data`, `cookbook-keys`).
 

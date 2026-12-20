@@ -5,42 +5,40 @@
     var signedIn = User.Identity?.IsAuthenticated == true;
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="antiforgery-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
     <title>@ViewData["Title"] - Cookbook</title>
-    <link rel="stylesheet" href="~/lib/pico/pico.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false}' />
     <script src="~/lib/htmx/htmx.min.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 </head>
 <body>
-    <header class="container">
-        <nav>
-            <ul><li><a href="/"><strong>Cookbook</strong></a></li></ul>
+    <nav class="navbar border-bottom mb-4">
+        <div class="container flex-wrap gap-2">
+            <a class="navbar-brand fw-bold" href="/">Cookbook</a>
             @if (!authEnabled || signedIn)
             {
-                <ul>
-                    <li><a href="/">Recipes</a></li>
-                    <li><a href="/paste">Paste recipe</a></li>
-                    <li><a href="/recipes/new">Add manually</a></li>
+                <div class="d-flex flex-wrap align-items-center gap-1">
+                    <a class="nav-link px-2" href="/">Recipes</a>
+                    <a class="nav-link px-2" href="/paste">Paste recipe</a>
+                    <a class="nav-link px-2" href="/recipes/new">Add manually</a>
                     @if (authEnabled)
                     {
-                        <li>
-                            <form method="post" action="/logout" class="logout">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="secondary outline">Log out</button>
-                            </form>
-                        </li>
+                        <form method="post" action="/logout" class="ms-1">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Log out</button>
+                        </form>
                     }
-                </ul>
+                </div>
             }
-        </nav>
-    </header>
-    <main class="container">
+        </div>
+    </nav>
+    <main class="container pb-5">
         @RenderBody()
     </main>
 </body>

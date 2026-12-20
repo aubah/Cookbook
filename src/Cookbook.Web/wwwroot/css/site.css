@@ -1,39 +1,39 @@
-/* App-specific styles on top of Pico CSS (wwwroot/lib/pico). Keep this small. */
+/* App-specific styles on top of Bootstrap 5.3 CSS (wwwroot/lib/bootstrap). Keep this small.
+   These classes stay plain because tests pin the exact markup (e.g. class="remove-row", class="tag-chip"). */
 
-.error { display: block; color: var(--pico-del-color); font-size: .875em; margin: -.5rem 0 .75rem; }
+/* Validation messages: only take space when there is a message. */
+.error { display: block; color: var(--bs-form-invalid-color); font-size: .875em; margin-top: .25rem; }
 .error:empty { display: none; }
-.warning, .notice { padding: .75rem 1rem; border-left: 4px solid var(--pico-primary); background: var(--pico-card-sectioning-background-color); border-radius: var(--pico-border-radius); }
-.empty, .meta, .time, .servings { color: var(--pico-muted-color); }
 
-/* Recipe list */
-.search { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
-.search input[type="search"] { flex: 1; min-width: 12rem; margin-bottom: 0; }
-.search button { width: auto; margin-bottom: 0; }
-.tags { display: flex; flex-wrap: wrap; gap: .4rem; }
-.tag, .tag-chip, .active-tag { display: inline-block; padding: .1rem .6rem; border-radius: 1rem; font-size: .85em; background: var(--pico-secondary-background); color: var(--pico-secondary-inverse); text-decoration: none; }
-.tag-chip:hover { background: var(--pico-primary-background); color: var(--pico-primary-inverse); }
-.active-tag a { color: inherit; margin-left: .3rem; }
-ul.recipes { list-style: none; padding: 0; }
-ul.recipes li { list-style: none; padding: .75rem 0; border-bottom: 1px solid var(--pico-muted-border-color); display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-ul.recipes li > a { font-weight: 600; margin-right: auto; }
+/* Tag chips (list filter and recipe details): Bootstrap "badge rounded-pill" look, as links. */
+.tag-chip {
+    display: inline-block; padding: .35em .75em; font-size: .8125rem; font-weight: 600; line-height: 1;
+    border-radius: var(--bs-border-radius-pill); background: var(--bs-secondary-bg); color: var(--bs-emphasis-color);
+    text-decoration: none;
+}
+.tag-chip:hover, .tag-chip:focus { background: var(--bs-primary); color: #fff; }
 
-/* Editor */
-.numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0 1rem; }
-.row { display: flex; gap: .5rem; align-items: flex-start; flex-wrap: wrap; margin-bottom: .5rem; }
-.row > input, .row > textarea { flex: 1 1 8rem; margin-bottom: 0; }
-.ingredient-row > input[name$=".Quantity"], .ingredient-row > input[name$=".Unit"] { flex: 0 1 5rem; }
-.ingredient-row > input[name$=".Name"] { flex: 2 1 12rem; }
-.step-row > textarea { flex: 3 1 20rem; }
-.row > button { width: auto; margin-bottom: 0; padding: .4rem .8rem; }
-.row > .error { flex-basis: 100%; margin: 0; }
-.editor fieldset > button, .warning button { width: auto; }
-.source-text, .source pre { white-space: pre-wrap; max-height: 24rem; overflow: auto; }
+/* Recipe list: the title link stays a bare <a>; style it through its wrapper. */
+.recipe-title a { font-weight: 600; text-decoration: none; }
+.recipe-title a:hover { text-decoration: underline; }
 
-/* Details */
-.actions { display: flex; gap: 1rem; align-items: center; }
-.facts { color: var(--pico-muted-color); }
+/* Editor: the remove button looks like btn-outline-danger and fills its grid cell. */
+.remove-row {
+    width: 100%; min-height: calc(1.5em + .75rem + calc(var(--bs-border-width) * 2));
+    border: var(--bs-border-width) solid var(--bs-danger); border-radius: var(--bs-border-radius);
+    background: transparent; color: var(--bs-danger);
+}
+.remove-row:hover, .remove-row:focus { background: var(--bs-danger); color: #fff; }
 
-/* Auth */
-.logout { margin: 0; }
-.logout button { margin: 0; padding: .3rem .8rem; }
-article.login { max-width: 24rem; margin: 3rem auto; }
+/* Pasted source text: keep line breaks, never widen the page on phones. */
+.source-text, .source pre { white-space: pre-wrap; word-break: break-word; max-height: 24rem; overflow: auto; }
+
+.login-card { max-width: 24rem; }
+
+/* Recipe details: ingredient group / step section headings (tests pin them as bare <h3>). */
+.recipe h3 { font-size: .875rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--bs-secondary-color); margin-top: 1rem; }
+
+/* Editor rows: a divider between stacked rows on phones only (Bootstrap has no responsive border utilities). */
+@media (max-width: 767.98px) {
+    .editor-row { padding-bottom: .5rem; border-bottom: var(--bs-border-width) solid var(--bs-border-color); }
+}

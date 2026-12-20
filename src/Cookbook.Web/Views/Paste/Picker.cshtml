@@ -2,20 +2,22 @@
 @{
     ViewData["Title"] = "Pick a recipe";
 }
-<h1>This paste has @Model.Candidates.Count recipes</h1>
+<h1 class="h2">This paste has @Model.Candidates.Count recipes</h1>
 <p>Pick the one to review and save.</p>
-<ul class="candidates">
+<ul class="candidates list-group">
     @foreach (var candidate in Model.Candidates)
     {
         var r = candidate.Recipe;
-        <li>
-            <form method="post" action="/paste/pick">
+        <li class="list-group-item">
+            <form method="post" action="/paste/pick" class="d-flex flex-wrap align-items-center gap-2">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="sourceText" value="@Model.SourceText" />
                 <input type="hidden" name="candidate" value="@candidate.Json" />
-                <strong>@(string.IsNullOrWhiteSpace(r.Title) ? "(untitled)" : r.Title)</strong>
-                <span>@(r.Ingredients?.Count ?? 0) ingredients, @(r.Steps?.Count ?? 0) steps</span>
-                <button type="submit">Use this</button>
+                <div class="flex-grow-1">
+                    <strong>@(string.IsNullOrWhiteSpace(r.Title) ? "(untitled)" : r.Title)</strong>
+                    <div class="small text-body-secondary">@(r.Ingredients?.Count ?? 0) ingredients, @(r.Steps?.Count ?? 0) steps</div>
+                </div>
+                <button type="submit" class="btn btn-primary">Use this</button>
             </form>
         </li>
     }

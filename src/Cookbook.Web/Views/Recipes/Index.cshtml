@@ -2,26 +2,29 @@
 @{
     ViewData["Title"] = "Recipes";
 }
-<h1>Recipes</h1>
-<form method="get" action="/" class="search">
-    <input type="search" name="q" value="@Model.Query" placeholder="Search title, ingredient or tag" aria-label="Search"
+<h1 class="h2 mb-3">Recipes</h1>
+<form method="get" action="/" class="search d-flex flex-wrap gap-2 mb-3" role="search">
+    <input type="search" name="q" value="@Model.Query" class="form-control flex-grow-1 w-auto" placeholder="Search title, ingredient or tag" aria-label="Search"
            hx-get="/" hx-trigger="input changed delay:300ms, search" hx-target="#recipe-list" hx-swap="outerHTML"
            hx-push-url="true" hx-include="closest form" />
     @if (!string.IsNullOrWhiteSpace(Model.Tag))
     {
         <input type="hidden" name="tag" value="@Model.Tag" />
-        <span class="active-tag">Tag: @Model.Tag <a href="/@(string.IsNullOrWhiteSpace(Model.Query) ? "" : "?q=" + Uri.EscapeDataString(Model.Query))">✕</a></span>
+        <span class="active-tag badge text-bg-primary d-inline-flex align-items-center gap-1 fs-6 fw-normal">
+            Tag: @Model.Tag
+            <a href="/@(string.IsNullOrWhiteSpace(Model.Query) ? "" : "?q=" + Uri.EscapeDataString(Model.Query))" class="text-reset text-decoration-none" aria-label="Clear tag">✕</a>
+        </span>
     }
-    <button type="submit">Search</button>
+    <button type="submit" class="btn btn-primary">Search</button>
 </form>
 @if (Model.Tags.Count > 0)
 {
-    <p class="tags">
+    <div class="tags d-flex flex-wrap gap-1 mb-3">
         @foreach (var tag in Model.Tags)
         {
             @* Keeps the active search: q and tag combine with AND (SPEC §6.3). *@
             <a class="tag-chip" href="/?tag=@Uri.EscapeDataString(tag.Name)@(string.IsNullOrWhiteSpace(Model.Query) ? "" : "&q=" + Uri.EscapeDataString(Model.Query))">@tag.Name (@tag.Count)</a>
         }
-    </p>
+    </div>
 }
 <partial name="_RecipeList" model="Model" />

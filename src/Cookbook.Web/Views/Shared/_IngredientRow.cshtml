@@ -3,20 +3,21 @@
     var key = Model.Row.Key;
     var p = $"Ingredients[{key}]";
 }
-<div class="row ingredient-row">
+@* Stacks on phones; one line from md up (SPEC §6.6). *@
+<div class="editor-row ingredient-row row g-2 mb-3 mb-md-2">
     <input type="hidden" name="Ingredients.Index" value="@key" />
     <input type="hidden" name="@(p).Key" value="@key" />
-    <input name="@(p).Group" value="@Model.Row.Group" placeholder="Group" aria-label="Group" />
-    <input name="@(p).Quantity" value="@Model.Row.Quantity" placeholder="Qty" aria-label="Quantity" size="6" />
-    <input name="@(p).Unit" value="@Model.Row.Unit" placeholder="Unit" aria-label="Unit" size="6" />
-    <input name="@(p).Name" value="@Model.Row.Name" placeholder="Ingredient" aria-label="Ingredient" />
-    <input name="@(p).Note" value="@Model.Row.Note" placeholder="Note" aria-label="Note" />
-    <button type="button" class="remove-row" aria-label="Remove ingredient">✕</button>
+    <div class="col-12 col-md-2"><input name="@(p).Group" value="@Model.Row.Group" class="form-control" placeholder="Group" aria-label="Group" /></div>
+    <div class="col-6 col-md-1"><input name="@(p).Quantity" value="@Model.Row.Quantity" class="form-control" placeholder="Qty" aria-label="Quantity" /></div>
+    <div class="col-6 col-md-2"><input name="@(p).Unit" value="@Model.Row.Unit" class="form-control" placeholder="Unit" aria-label="Unit" /></div>
+    <div class="col-12 col-md-3"><input name="@(p).Name" value="@Model.Row.Name" class="form-control" placeholder="Ingredient" aria-label="Ingredient" /></div>
+    <div class="col-9 col-md-3"><input name="@(p).Note" value="@Model.Row.Note" class="form-control" placeholder="Note" aria-label="Note" /></div>
+    <div class="col-3 col-md-1"><button type="button" class="remove-row" aria-label="Remove ingredient">✕</button></div>
     @foreach (var field in new[] { "Group", "Quantity", "Unit", "Name", "Note" })
     {
         if (Model.Error($"{p}.{field}") is { } error)
         {
-            <span class="error">@error</span>
+            <span class="error col-12">@error</span>
         }
     }
 </div>
