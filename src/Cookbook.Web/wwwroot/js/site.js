@@ -24,3 +24,29 @@ document.addEventListener("click", function (e) {
         button.closest(".editor-row").remove();
     }
 });
+
+// Details page: show the share link as an absolute URL from the browser's own origin, so a reverse proxy's Host
+// header does not matter (SPEC §6.11), and copy it on "Copy".
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".share-url").forEach(function (input) {
+        input.value = new URL(input.value, window.location.origin).href;
+    });
+});
+
+document.addEventListener("click", function (e) {
+    var button = e.target.closest(".copy-share");
+    if (!button) {
+        return;
+    }
+
+    var input = button.parentElement.querySelector(".share-url");
+    function copied() {
+        button.textContent = "Copied";
+    }
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(input.value).then(copied, function () { input.select(); });
+    } else {
+        input.select();
+    }
+});

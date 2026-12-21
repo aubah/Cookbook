@@ -16,6 +16,8 @@ The owner gets recipes in AI chat conversations (e.g. Copilot). The answers are 
 
 A single user (the owner), on their own machine. No accounts, no login (D1).
 
+Anyone who has a recipe's share link can read that one recipe, without signing in (§6.11). They cannot see or change anything else.
+
 ### 1.3 Primary workflow
 
 1. The owner opens **Paste recipe** and pastes the text (D11).
@@ -150,6 +152,7 @@ Gitignored (`Cookbook/.gitignore`): `*.db`, `*.db-*`, `data/`, `bin/`, `obj/`, `
 | `Notes` | TEXT NULL | ≤ 4000 |
 | `SourceText` | TEXT NULL | Original paste, verbatim (D14, D31). NULL for manual entries. ≤ 20000 |
 | `SearchText` | TEXT NOT NULL | §4.5; recomputed on every save |
+| `ShareToken` | TEXT NULL | §6.11. NULL until the owner first shares the recipe. **Unique** index. Once set, it never changes and is never cleared: editing keeps it, and only deleting the recipe removes it |
 | `CreatedAt` / `UpdatedAt` | TEXT NOT NULL | `TimeProvider` |
 
 **`Ingredients`**
@@ -371,6 +374,8 @@ The system instruction states:
 | `POST /recipes/{id}` | Update (§6.4). Success → 303 `/recipes/{id}`. |
 | `GET /recipes/{id}/delete` | Confirmation page: "Delete <title>? This cannot be undone." |
 | `POST /recipes/{id}/delete` | Hard delete (cascade) → 303 `/`. |
+| `POST /recipes/{id}/share` | Gives the recipe a share token if it has none (idempotent: an existing token is kept) → 303 `/recipes/{id}` (§6.11). |
+| `GET /s/{token}` | Public read-only recipe page (§6.11). Anonymous. An unknown token → 404. |
 | `GET /editor/ingredient-row`, `GET /editor/step-row` | HTMX partial: one empty editor row with a new row key. |
 | `GET /health` | Health checks with a DbContext check: `200 {"status":"Healthy"}` / `503`. |
 | `GET /login` | Sign-in form: username, password and "Sign in". Query `returnUrl`. Anonymous (§6.8). |
@@ -422,14 +427,14 @@ Every non-success page keeps the paste in the textarea (**Parse again**) and off
 
 ### 6.7 Details
 
-Title; description; servings and times (`1 h 30 min` style; parts that are not set are omitted); tags (each links to `/?tag=`; only when shown, §6.10); ingredients grouped under `GroupName` in order (formatted quantity, unit, name, then note in parentheses); numbered steps with section headers; notes; created and updated times in `Ui:TimeZone`; the source text in a collapsed `<details>`; Edit and Delete links.
+Title; description; servings and times (`1 h 30 min` style; parts that are not set are omitted); tags (each links to `/?tag=`; only when shown, §6.10); ingredients grouped under `GroupName` in order (formatted quantity, unit, name, then note in parentheses); numbered steps with section headers; notes; created and updated times in `Ui:TimeZone`; the source text in a collapsed `<details>`; Edit and Delete links; the **Share** section (§6.11).
 
 ### 6.8 Authentication & hardening (single owner)
 
 - **Credentials:** `Auth:Username` and `Auth:PasswordHash`, which is an ASP.NET Core Identity `PasswordHasher` hash (PBKDF2, salted, versioned format). The plain password is never stored, committed or logged. Generate a hash with `Cookbook.Web hash-password` (§6.9). There is one owner, with no account table, registration or password reset. To change the password, replace the hash.
 - **Off when both are blank** (local `dotnet run` and tests): every page is open, and startup logs one `Warning`: "Authentication is disabled: set Auth:Username and Auth:PasswordHash before exposing the app.".
 - **Misconfiguration fails fast:** if only one of the two is set, the hash is not a valid Identity hash, or `Auth:Required` is `true` while authentication is off, startup throws with a message naming the missing or bad setting. Docker sets `Auth:Required=true`.
-- **On when both are set:** every route requires the sign-in cookie except `GET /health`, `GET/POST /login` and static files.
+- **On when both are set:** every route requires the sign-in cookie except `GET /health`, `GET/POST /login`, `GET /s/{token}` (§6.11) and static files.
   - An anonymous normal request gets 302 to `/login?ReturnUrl=…`.
   - An anonymous HTMX request gets 401 with `HX-Redirect: /login`.
 - **Credential check:** the username is compared case-insensitively (after trimming), in fixed time. The password hash is **always** verified, even when the username is wrong, so response time does not reveal the username. Any failure → the same "Wrong username or password." (no user enumeration). Every failure logs one `Warning` "Failed sign-in for user {User}", with the posted username truncated to 64 characters and control characters replaced by `?` (no log injection), and never the password.
@@ -471,6 +476,21 @@ Title; description; servings and times (`1 h 30 min` style; parts that are not s
 - **On:** everything behaves as in §6.3 and §6.7.
 - **The editor always shows the Tags field** (create and edit), whatever the setting, and saving always stores the tags. Hiding never deletes data.
 
+### 6.11 Public share links (read-only)
+
+- **Permanent by design (owner's decision).** A recipe has at most one share link, `/s/{token}`. Once created it works until the recipe is deleted. There is no revoke, regenerate or expiry. To stop sharing, delete the recipe.
+- **Token:** 16 bytes from `RandomNumberGenerator` (CSPRNG), base64url without padding, 22 characters. Generated in Infrastructure, never in Core, never derived from the id or title. Stored in `Recipes.ShareToken` (§3.2).
+- **Details page, Share section:**
+  - Not shared: a "Share" button (a POST form to `/recipes/{id}/share`) and the note "Anyone with the link can view this recipe. The link cannot be revoked."
+  - Shared: the link as an `<a href="/s/{token}">` and a read-only text field that `site.js` fills with the absolute URL from the browser's own origin (so a reverse proxy's `Host` header does not matter), plus a "Copy" button (`site.js`, Clipboard API). Without JavaScript, the link still works.
+- **`GET /s/{token}`:**
+  - Anonymous, even when authentication is on. It never redirects to `/login`.
+  - The token is matched exactly (ordinal, case-sensitive). Anything that is not a stored token, including a malformed one, gives the same plain 404, which reveals nothing.
+  - Shows only: title, description, servings and times, ingredients and steps (as in §6.7), notes, and tags as plain text, without links, and only when tags are shown (§6.10).
+  - Never shows: the source text, created/updated times, the recipe id, Edit/Delete/Share controls, the app nav, "Log out" or links to any other page. It uses its own minimal layout. It renders no form and no antiforgery token.
+  - Extra headers: `X-Robots-Tag: noindex, nofollow` (and a matching `<meta name="robots">`). The §6.8 security headers apply unchanged.
+- The token is never logged.
+
 ---
 
 ## 7. Explicit Anti-Goals (v1)
@@ -483,7 +503,7 @@ Out of scope. Do not build, stub or "prepare" these:
 4. Servings scaling and unit conversion.
 5. Images: upload, AI-generated or linked.
 6. Import from URLs, photos/OCR or files. The only input is pasted text.
-7. Sharing, export/import, printing layouts, a mobile app.
+7. Sharing beyond the single permanent read-only link of §6.11: no revoking, regenerating or expiring links, no list of shared recipes, no public index or search, no comments. Also export/import, printing layouts, a mobile app.
 8. A master ingredient catalogue or ingredient synonyms.
 9. A local LLM, other AI providers, a paid fallback or enabling billing.
 10. Re-parsing a saved recipe from its source text (D31).

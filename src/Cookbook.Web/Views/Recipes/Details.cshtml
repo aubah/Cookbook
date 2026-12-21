@@ -2,12 +2,7 @@
 @{
     var r = Model.Recipe;
     ViewData["Title"] = r.Title;
-    var facts = new List<string>();
-    if (r.Servings is { } servings) { facts.Add($"Serves {servings}"); }
-    if (r.PrepMinutes is { } prep) { facts.Add($"Prep {Durations.Format(prep)}"); }
-    if (r.CookMinutes is { } cook) { facts.Add($"Cook {Durations.Format(cook)}"); }
-    if (r.TotalMinutes is { } total) { facts.Add($"Total {Durations.Format(total)}"); }
-    var stepNumber = 1;
+    var facts = RecipeFacts.For(r);
 }
 <article class="recipe">
     <h1>@r.Title</h1>
@@ -15,9 +10,9 @@
     {
         <p class="description lead">@r.Description</p>
     }
-    @if (facts.Count > 0)
+    @if (facts.Length > 0)
     {
-        <p class="facts text-body-secondary">@string.Join(" · ", facts)</p>
+        <p class="facts text-body-secondary">@facts</p>
     }
     @if (Model.ShowTags && r.Tags.Count > 0)
     {
@@ -34,49 +29,7 @@
         <a href="/recipes/@r.Id/delete" class="btn btn-sm btn-outline-danger">Delete</a>
     </div>
 
-    <div class="row g-4">
-        <section class="col-12 col-lg-5">
-            <h2 class="h4">Ingredients</h2>
-            @foreach (var (group, items) in Runs.Consecutive(r.Ingredients, i => i.GroupName))
-            {
-                if (group is not null)
-                {
-                    <h3>@group</h3>
-                }
-                <ul>
-                    @foreach (var i in items)
-                    {
-                        var text = string.Join(" ", new[] { QuantityText.Format(i.Quantity, i.QuantityMax), i.Unit, i.Name }.Where(s => !string.IsNullOrEmpty(s)));
-                        <li>@text@(i.Note is null ? "" : $" ({i.Note})")</li>
-                    }
-                </ul>
-            }
-        </section>
-
-        <section class="col-12 col-lg-7">
-            <h2 class="h4">Steps</h2>
-            @foreach (var (heading, items) in Runs.Consecutive(r.Steps, s => s.Section))
-            {
-                if (heading is not null)
-                {
-                    <h3>@heading</h3>
-                }
-                <ol start="@stepNumber">
-                    @foreach (var step in items)
-                    {
-                        <li class="mb-2">@step.Text</li>
-                    }
-                </ol>
-                stepNumber += items.Count;
-            }
-        </section>
-    </div>
-
-    @if (r.Notes is not null)
-    {
-        <h2 class="h4 mt-3">Notes</h2>
-        <p class="notes">@r.Notes</p>
-    }
+    <partial name="_RecipeBody" model="r" />
 
     <p class="meta small text-body-secondary mt-4">Created @Model.TimeZone.Format(r.CreatedAt) · Updated @Model.TimeZone.Format(r.UpdatedAt)</p>
 
@@ -87,4 +40,28 @@
             <pre class="bg-body-tertiary border rounded p-2 mt-2">@r.SourceText</pre>
         </details>
     }
+
+    <section class="share card mt-4">
+        <div class="card-body">
+            <h2 class="h5">Share</h2>
+            @if (r.ShareToken is null)
+            {
+                <p class="small text-body-secondary">Anyone with the link can view this recipe. The link cannot be revoked.</p>
+                <form method="post" action="/recipes/@r.Id/share">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Share</button>
+                </form>
+            }
+            else
+            {
+                var path = $"/s/{r.ShareToken}";
+                <p class="small text-body-secondary">Anyone with this link can view the recipe. It cannot be revoked.</p>
+                <p class="mb-2"><a href="@path" class="share-link">@path</a></p>
+                <div class="input-group input-group-sm">
+                    <input type="text" class="form-control share-url" readonly aria-label="Share link" value="@path" />
+                    <button type="button" class="btn btn-outline-secondary copy-share">Copy</button>
+                </div>
+            }
+        </div>
+    </section>
 </article>

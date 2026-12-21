@@ -1,0 +1,29 @@
+@model PublicRecipeViewModel
+@{
+    Layout = "_PublicLayout";
+    var r = Model.Recipe;
+    ViewData["Title"] = r.Title;
+    var facts = RecipeFacts.For(r);
+}
+<article class="recipe">
+    <h1>@r.Title</h1>
+    @if (r.Description is not null)
+    {
+        <p class="description lead">@r.Description</p>
+    }
+    @if (facts.Length > 0)
+    {
+        <p class="facts text-body-secondary">@facts</p>
+    }
+    @if (Model.ShowTags && r.Tags.Count > 0)
+    {
+        <p class="tags d-flex flex-wrap gap-1">
+            @foreach (var tag in r.Tags)
+            {
+                <span class="tag-chip">@tag.Name</span>
+            }
+        </p>
+    }
+
+    <partial name="_RecipeBody" model="r" />
+</article>

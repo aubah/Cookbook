@@ -89,6 +89,9 @@ namespace Cookbook.Infrastructure.Persistence.Migrations
                     b.Property<int?>("Servings")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("ShareToken")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SourceText")
                         .HasColumnType("TEXT");
 
@@ -109,6 +112,9 @@ namespace Cookbook.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ShareToken")
+                        .IsUnique();
 
                     b.HasIndex("TitleKey");
 

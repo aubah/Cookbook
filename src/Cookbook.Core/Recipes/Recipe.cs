@@ -28,6 +28,9 @@ public sealed class Recipe
     /// <summary>SPEC §4.5; recomputed on every save.</summary>
     public string SearchText { get; set; } = string.Empty;
 
+    /// <summary>SPEC §6.11: the public share link's token; null until first shared, then never changed.</summary>
+    public string? ShareToken { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

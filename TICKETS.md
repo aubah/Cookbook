@@ -193,3 +193,21 @@ No real AI call yet: production registers only `UnconfiguredRecipeParser`.
 - [ ] `GET /settings` reflects the saved value (the checkbox is `checked` only when on); `POST /settings` without an antiforgery token → 400.
 - [ ] The editor (new, edit, paste-pick) shows the Tags field and saves tags while tags are hidden.
 - [ ] The migration creates `Settings`; earlier tests that assert visible tags set `ShowTags` on in their setup, with no assertion changed.
+
+---
+
+## Ticket 11 — Public Read-Only Share Links
+
+**Scope**
+- Core: `Recipe.ShareToken` (`string?`). Infrastructure: the column with a unique index in a new migration; `RecipeStore.GetOrCreateShareTokenAsync(id)` (CSPRNG token, §6.11) and `FindByShareTokenAsync(token)`. Updating a recipe keeps its token.
+- Web: `POST /recipes/{id}/share`; the Share section on the details page; `GET /s/{token}` with its own minimal layout, exempt from authentication (§6.8, §6.11). `site.js` fills the absolute URL and handles Copy.
+
+**Done Criteria**
+- [ ] A new recipe has no token; its details page shows "Share" and the "cannot be revoked" note, and no `/s/` link.
+- [ ] `POST /recipes/{id}/share` → 303 `/recipes/{id}`; the details page then shows the `/s/{token}` link. Posting again keeps the same token. Without an antiforgery token → 400. Unknown id → 404.
+- [ ] Tokens are 22 base64url characters and differ between recipes; editing a shared recipe keeps its token and the public page shows the edited content.
+- [ ] With authentication **on** and no cookie: `GET /s/{token}` → 200 (no redirect); `POST /recipes/{id}/share` → 302 to `/login`.
+- [ ] The public page shows title, ingredients, steps and notes, and does **not** contain the source text, timestamps, Edit/Delete/Share, nav links, "Log out", a `<form>` or `__RequestVerificationToken`. Tags appear (as plain text, not links) only when Show tags is on.
+- [ ] The public response has `X-Robots-Tag: noindex, nofollow` and the §6.8 security headers (CSP included).
+- [ ] Unknown, malformed, and different-case tokens → 404; after the recipe is deleted, its old link → 404.
+- [ ] View-hygiene tests still pass (no inline scripts or styles in the new views).

@@ -1,3 +1,5 @@
+using System.Buffers.Text;
+using System.Security.Cryptography;
 using Cookbook.Core.Editing;
 using Cookbook.Core.Recipes;
 using Cookbook.Core.Text;
@@ -58,13 +60,38 @@ public sealed class RecipeStore(CookbookDbContext db, TimeProvider time)
 
     /// <summary>A recipe with ingredients and steps in order, and its tags; null if unknown.</summary>
     public Task<Recipe?> FindAsync(int id, CancellationToken cancellationToken) =>
+        WithChildren().FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+
+    /// <summary>
+    /// The recipe whose share token is exactly <paramref name="token"/> (ordinal: SQLite compares TEXT as BINARY),
+    /// loaded as by <see cref="FindAsync"/>; null if none (SPEC §6.11).
+    /// </summary>
+    public Task<Recipe?> FindByShareTokenAsync(string token, CancellationToken cancellationToken) =>
+        WithChildren().FirstOrDefaultAsync(r => r.ShareToken == token, cancellationToken);
+
+    /// <summary>
+    /// The recipe's share token, created on the first call from 16 CSPRNG bytes (base64url, 22 chars) and never
+    /// changed afterwards (SPEC §6.11). Null if the recipe is unknown.
+    /// </summary>
+    public async Task<string?> GetOrCreateShareTokenAsync(int id, CancellationToken cancellationToken)
+    {
+        var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(ShareTokenBytes));
+        // Conditional update: an existing token is never replaced, even by a concurrent request.
+        await db.Recipes
+            .Where(r => r.Id == id && r.ShareToken == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.ShareToken, token), cancellationToken);
+        return await db.Recipes.Where(r => r.Id == id).Select(r => r.ShareToken).FirstOrDefaultAsync(cancellationToken);
+    }
+
+    private const int ShareTokenBytes = 16;
+
+    private IQueryable<Recipe> WithChildren() =>
         db.Recipes
             .Include(r => r.Ingredients.OrderBy(i => i.Position))
             .Include(r => r.Steps.OrderBy(s => s.Position))
             .Include(r => r.Tags.OrderBy(t => t.Name))
             .AsSplitQuery()
-            .AsNoTracking()
-            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+            .AsNoTracking();
 
     /// <summary>
     /// Recipes with tags, newest first (SPEC §6.3). <paramref name="query"/> matches <c>SearchText</c> after the §4.4

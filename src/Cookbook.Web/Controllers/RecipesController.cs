@@ -118,4 +118,11 @@ public sealed class RecipesController(RecipeStore store, SettingsStore settings,
     [HttpPost("/recipes/{id:int}/delete")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken) =>
         await store.DeleteAsync(id, cancellationToken) ? this.SeeOther("/") : NotFound();
+
+    /// <summary>Gives the recipe its permanent share token if it has none (SPEC §6.11); idempotent.</summary>
+    [HttpPost("/recipes/{id:int}/share")]
+    public async Task<IActionResult> Share(int id, CancellationToken cancellationToken) =>
+        await store.GetOrCreateShareTokenAsync(id, cancellationToken) is not null
+            ? this.SeeOther($"/recipes/{id}")
+            : NotFound();
 }

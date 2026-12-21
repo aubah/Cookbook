@@ -1,0 +1,48 @@
+@model Recipe
+@* Ingredients and steps, shared by the details page (SPEC §6.7) and the public page (§6.11). *@
+@{
+    var stepNumber = 1;
+}
+<div class="row g-4">
+    <section class="col-12 col-lg-5">
+        <h2 class="h4">Ingredients</h2>
+        @foreach (var (group, items) in Runs.Consecutive(Model.Ingredients, i => i.GroupName))
+        {
+            if (group is not null)
+            {
+                <h3>@group</h3>
+            }
+            <ul>
+                @foreach (var i in items)
+                {
+                    var text = string.Join(" ", new[] { QuantityText.Format(i.Quantity, i.QuantityMax), i.Unit, i.Name }.Where(s => !string.IsNullOrEmpty(s)));
+                    <li>@text@(i.Note is null ? "" : $" ({i.Note})")</li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="col-12 col-lg-7">
+        <h2 class="h4">Steps</h2>
+        @foreach (var (heading, items) in Runs.Consecutive(Model.Steps, s => s.Section))
+        {
+            if (heading is not null)
+            {
+                <h3>@heading</h3>
+            }
+            <ol start="@stepNumber">
+                @foreach (var step in items)
+                {
+                    <li class="mb-2">@step.Text</li>
+                }
+            </ol>
+            stepNumber += items.Count;
+        }
+    </section>
+</div>
+
+@if (Model.Notes is not null)
+{
+    <h2 class="h4 mt-3">Notes</h2>
+    <p class="notes">@Model.Notes</p>
+}

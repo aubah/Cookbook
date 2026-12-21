@@ -101,6 +101,10 @@ server {
 }
 ```
 
+## Share a recipe
+
+On a recipe's page, **Share** creates a public read-only link (`/s/…`) that works without signing in. It shows the recipe only: no source text, timestamps or other pages. **The link is permanent**: it cannot be revoked or changed, and it stops working only when you delete the recipe.
+
 ## Data
 
 - The SQLite database is `data/cookbook.db`, relative to the directory you run from (`src/Cookbook.Web/data/cookbook.db` when you use the command above). The app creates it and applies migrations on startup.

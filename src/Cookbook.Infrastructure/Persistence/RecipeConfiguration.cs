@@ -23,6 +23,8 @@ internal sealed class RecipeConfiguration :
         builder.Property(r => r.Notes).HasMaxLength(RecipeValidator.MaxNotes);
         builder.Property(r => r.SourceText);
         builder.Property(r => r.SearchText).IsRequired();
+        builder.Property(r => r.ShareToken);
+        builder.HasIndex(r => r.ShareToken).IsUnique();
         builder.Property(r => r.CreatedAt).IsRequired();
         builder.Property(r => r.UpdatedAt).IsRequired();
 
