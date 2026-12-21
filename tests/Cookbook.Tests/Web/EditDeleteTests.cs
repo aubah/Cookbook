@@ -47,7 +47,7 @@ public sealed class EditDeleteTests
         html.ShouldContain("name=\"Servings\" value=\"4\"");
         html.ShouldContain("name=\"PrepMinutes\" value=\"15\"");
         html.ShouldContain("value=\"1–2\"");
-        html.ShouldContain("value=\"clove\"");
+        html.ShouldContain("value=\"скилидка\"");
         html.ShouldContain("value=\"Marinade\"");
         html.ShouldContain(">Marinate.</textarea>");
         html.ShouldContain("value=\"Prep\"");
@@ -118,7 +118,7 @@ public sealed class EditDeleteTests
         var html = await BodyAsync(response);
 
         response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-        html.ShouldContain("Add at least one step.");
+        html.ShouldContain("Добавете поне една стъпка.");
         html.ShouldContain($"action=\"/recipes/{recipe.Id}\"");
         html.ShouldContain("value=\"Пиле на скара v2\"");
         html.ShouldContain("<pre class=\"source-text\">Original paste text</pre>");
@@ -140,7 +140,7 @@ public sealed class EditDeleteTests
         using var confirm = await client.GetAsync(new Uri($"/recipes/{recipe.Id}/delete", UriKind.Relative), TestContext.Current.CancellationToken);
         var html = await BodyAsync(confirm);
         confirm.StatusCode.ShouldBe(HttpStatusCode.OK);
-        html.ShouldContain("Delete Пиле на скара? This cannot be undone.");
+        html.ShouldContain("Да се изтрие ли Пиле на скара? Това не може да бъде отменено.");
         html.ShouldContain($"action=\"/recipes/{recipe.Id}/delete\"");
 
         using var delete = await Forms.PostAsync(client, $"/recipes/{recipe.Id}/delete", []);
@@ -213,10 +213,10 @@ public sealed class EditDeleteTests
         var html = await BodyAsync(warned);
 
         warned.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-        html.ShouldContain("A recipe named “пиле на  СКАРА” already exists.");
+        html.ShouldContain("Вече има рецепта с име „пиле на  СКАРА“.");
         html.ShouldContain($"href=\"/recipes/{existing.Id}\"");
         html.ShouldContain("name=\"confirmDuplicate\" value=\"true\"");
-        html.ShouldContain("Save anyway");
+        html.ShouldContain("Запази въпреки това");
         (await factory.QueryAsync(db => db.Recipes.CountAsync(TestContext.Current.CancellationToken))).ShouldBe(1);
 
         var confirmed = Forms.RecipeFields(draft);
@@ -274,7 +274,7 @@ public sealed class EditDeleteTests
         var html = await BodyAsync(warned);
 
         warned.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-        html.ShouldContain("A recipe named “Пиле на скара” already exists.");
+        html.ShouldContain("Вече има рецепта с име „Пиле на скара“.");
         html.ShouldContain($"href=\"/recipes/{existing.Id}\"");
         (await LoadAsync(factory, recipe.Id)).Title.ShouldBe("Кебапчета");
 

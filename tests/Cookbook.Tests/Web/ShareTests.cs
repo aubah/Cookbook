@@ -49,7 +49,7 @@ public sealed partial class ShareTests
 
         (await factory.QueryAsync(db => db.Recipes.SingleAsync(Ct))).ShareToken.ShouldBeNull();
         html.ShouldContain($"action=\"/recipes/{recipe.Id}/share\"");
-        html.ShouldContain("Anyone with the link can view this recipe. The link cannot be revoked.");
+        html.ShouldContain("Всеки с връзката може да види рецептата. Връзката не може да бъде отменена.");
         html.ShouldNotContain("/s/");
     }
 
@@ -160,8 +160,8 @@ public sealed partial class ShareTests
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         html.ShouldContain("<h1>Пиле на скара</h1>");
         html.ShouldContain("Juicy grilled chicken.");
-        html.ShouldContain("Serves 4");
-        html.ShouldContain("1–2 clove garlic (crushed)");
+        html.ShouldContain("Порции: 4");
+        html.ShouldContain("1–2 скилидка garlic (crushed)");
         html.ShouldContain("<h3>Marinade</h3>");
         html.ShouldContain("Grill until done.");
         html.ShouldContain("<ol start=\"3\">");
@@ -176,7 +176,7 @@ public sealed partial class ShareTests
         html.ShouldNotContain("href=\"/paste\"");
         html.ShouldNotContain("href=\"/settings\"");
         html.ShouldNotContain("href=\"/\"");
-        html.ShouldNotContain("Log out");
+        html.ShouldNotContain("Изход");
         html.ShouldNotContain("<form", Case.Insensitive);
         html.ShouldNotContain("__RequestVerificationToken");
         html.ShouldNotContain("antiforgery-token");

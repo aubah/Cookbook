@@ -211,3 +211,23 @@ No real AI call yet: production registers only `UnconfiguredRecipeParser`.
 - [ ] The public response has `X-Robots-Tag: noindex, nofollow` and the §6.8 security headers (CSP included).
 - [ ] Unknown, malformed, and different-case tokens → 404; after the recipe is deleted, its old link → 404.
 - [ ] View-hygiene tests still pass (no inline scripts or styles in the new views).
+
+---
+
+## Ticket 12 — Bulgarian UI
+
+**Scope**
+- Core: `UnitNormalizer.Display` and the new `oz`/`lb` Bulgarian synonyms (§4.1); Bulgarian `Durations.Format` and `RecipeValidator` messages (§6.12).
+- Infrastructure: Bulgarian parser failure messages (§5.3, §6.12). The Gemini prompt and logs are unchanged.
+- Web: every view, both layouts (`lang="bg"`), controller/auth messages and `site.js` text in Bulgarian, per the §6.12 table. Units are shown with `Display` on the details and public pages and in the editor (saved recipe and parsed prefill).
+- No new routes, settings, schema or localization framework.
+
+**Done Criteria**
+- [ ] `UnitNormalizer.Display` gives the §4.1 display form for every canonical code and returns unknown units unchanged; `Normalize(Display(c)) == c` for every code (`[Theory]`).
+- [ ] `Durations.Format`: `0 мин`, `45 мин`, `2 ч`, `1 ч 30 мин`.
+- [ ] Details and public pages show e.g. `1.5 с.л. зехтин`, `Порции: 4`, `Подготовка 15 мин`, and the headings `Съставки`, `Стъпки`, `Бележки`.
+- [ ] Editing a saved recipe shows `с.л.` in the Unit field; saving it unchanged stores `tbsp`. A parsed prefill with unit `tsp` shows `ч.л.`.
+- [ ] Every validation, paste, parser, login and rate-limit message is the §6.12 Bulgarian text; existing tests assert the Bulgarian strings (only the expected text changes, never the status codes or the structure checked).
+- [ ] Both layouts render `<html lang="bg"`; the nav shows `Рецепти`, `Постави рецепта`, `Добави ръчно`, `Настройки` (and `Изход` when signed in).
+- [ ] A test scans every view for none of the §6.12 English UI words (e.g. `>Save<`, `>Delete<`, `Ingredients`, `placeholder="Search`) so no English label is left behind.
+- [ ] `hash-password` output, log messages and the Gemini prompt are unchanged (their existing tests pass unmodified).

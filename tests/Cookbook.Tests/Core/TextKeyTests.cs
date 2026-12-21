@@ -30,10 +30,10 @@ public sealed class TextKeyTests
             .ShouldBe("пиле на скара\nпилешки бутчета\nsea salt\nскара");
 
     [Theory]
-    [InlineData(0, "0 min")]
-    [InlineData(45, "45 min")]
-    [InlineData(60, "1 h")]
-    [InlineData(90, "1 h 30 min")]
-    [InlineData(1500, "25 h")]
+    [InlineData(0, "0 мин")]
+    [InlineData(45, "45 мин")]
+    [InlineData(60, "1 ч")]
+    [InlineData(90, "1 ч 30 мин")]
+    [InlineData(1500, "25 ч")]
     public void DurationsFormat(int minutes, string expected) => Durations.Format(minutes).ShouldBe(expected);
 }

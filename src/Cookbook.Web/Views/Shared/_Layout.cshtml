@@ -5,12 +5,12 @@
     var signedIn = User.Identity?.IsAuthenticated == true;
 }
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="light">
+<html lang="bg" data-bs-theme="light">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="antiforgery-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
-    <title>@ViewData["Title"] - Cookbook</title>
+    <title>@ViewData["Title"] - Готварска книга</title>
     <link rel="stylesheet" href="~/lib/bootstrap/bootstrap.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false}' />
@@ -20,19 +20,19 @@
 <body>
     <nav class="navbar border-bottom mb-4">
         <div class="container flex-wrap gap-2">
-            <a class="navbar-brand fw-bold" href="/">Cookbook</a>
+            <a class="navbar-brand fw-bold" href="/">Готварска книга</a>
             @if (!authEnabled || signedIn)
             {
                 <div class="d-flex flex-wrap align-items-center gap-1">
-                    <a class="nav-link px-2" href="/">Recipes</a>
-                    <a class="nav-link px-2" href="/paste">Paste recipe</a>
-                    <a class="nav-link px-2" href="/recipes/new">Add manually</a>
-                    <a class="nav-link px-2" href="/settings">Settings</a>
+                    <a class="nav-link px-2" href="/">Рецепти</a>
+                    <a class="nav-link px-2" href="/paste">Постави рецепта</a>
+                    <a class="nav-link px-2" href="/recipes/new">Добави ръчно</a>
+                    <a class="nav-link px-2" href="/settings">Настройки</a>
                     @if (authEnabled)
                     {
                         <form method="post" action="/logout" class="ms-1">
                             @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-sm btn-outline-secondary">Log out</button>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Изход</button>
                         </form>
                     }
                 </div>

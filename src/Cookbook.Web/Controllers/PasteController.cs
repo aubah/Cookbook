@@ -9,7 +9,7 @@ namespace Cookbook.Web.Controllers;
 /// <summary>Paste → parse → editor (SPEC §6.2, §6.5). Every non-success page keeps the paste and offers manual entry.</summary>
 public sealed class PasteController(IRecipeParser parser) : Controller
 {
-    public const string NotARecipeMessage = "This doesn't look like a recipe.";
+    public const string NotARecipeMessage = "Това не прилича на рецепта.";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -21,14 +21,14 @@ public sealed class PasteController(IRecipeParser parser) : Controller
     {
         if (string.IsNullOrWhiteSpace(sourceText))
         {
-            return PasteForm(sourceText, "Paste some text first.", offerManualEntry: false, StatusCodes.Status422UnprocessableEntity);
+            return PasteForm(sourceText, "Първо поставете текст.", offerManualEntry: false, StatusCodes.Status422UnprocessableEntity);
         }
 
         if (sourceText.Length > Limits.MaxSourceText)
         {
             return PasteForm(
                 sourceText,
-                $"The paste is too long (max {Limits.MaxSourceText} characters).",
+                $"Текстът е твърде дълъг (максимум {Limits.MaxSourceText} знака).",
                 offerManualEntry: false,
                 StatusCodes.Status422UnprocessableEntity);
         }

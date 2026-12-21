@@ -19,7 +19,7 @@ public sealed class IndexTests
 
         status.ShouldBe(HttpStatusCode.OK);
         html.ShouldContain("Пиле на скара");
-        html.ShouldNotContain("No recipes yet.");
+        html.ShouldNotContain("Все още няма рецепти.");
     }
 
     [Fact(DisplayName = "Index_EmptyState")]
@@ -31,7 +31,7 @@ public sealed class IndexTests
         var (status, html) = await GetAsync(client, "/");
 
         status.ShouldBe(HttpStatusCode.OK);
-        html.ShouldContain("No recipes yet. Paste one.");
+        html.ShouldContain("Все още няма рецепти. Поставете една.");
         html.ShouldNotContain("class=\"recipes\"");
     }
 

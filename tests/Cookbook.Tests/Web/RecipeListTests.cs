@@ -22,10 +22,10 @@ public sealed class RecipeListTests
         var html = await client.GetStringAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken);
 
         html.ShouldContain($"<a href=\"/recipes/{explicitTotal.Id}\">Ribs</a>");
-        html.ShouldContain("4 h");
-        html.ShouldContain("Serves 6");
+        html.ShouldContain("4 ч");
+        html.ShouldContain("Порции: 6");
         html.ShouldContain("bbq");
-        html.ShouldContain("30 min");
-        html.ShouldNotContain("7 min");
+        html.ShouldContain("30 мин");
+        html.ShouldNotContain("7 мин");
     }
 }

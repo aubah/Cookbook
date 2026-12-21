@@ -36,7 +36,7 @@ public sealed partial class PasteTests
 
         html.ShouldContain("name=\"sourceText\"");
         html.ShouldContain("action=\"/paste\"");
-        html.ShouldNotContain("AI parsing is not configured");
+        html.ShouldNotContain("AI разпознаването не е настроено");
     }
 
     [Fact]
@@ -54,9 +54,9 @@ public sealed partial class PasteTests
         html.ShouldContain("action=\"/recipes\"");
         html.ShouldContain("name=\"Title\" value=\"Пиле на скара\"");
         html.ShouldContain("value=\"1.5\"");
-        html.ShouldContain("value=\"tbsp\"");
+        html.ShouldContain("value=\"с.л.\"");
         html.ShouldContain("value=\"1–2\"");
-        html.ShouldContain("value=\"clove\"");
+        html.ShouldContain("value=\"скилидка\"");
         html.ShouldContain("value=\"olive oil\"");
         html.ShouldContain(">Mix the marinade.</textarea>");
         html.ShouldContain("value=\"grill, скара\"");
@@ -125,7 +125,7 @@ public sealed partial class PasteTests
         picker.StatusCode.ShouldBe(HttpStatusCode.OK);
         html.ShouldContain("Пиле на скара");
         html.ShouldContain("Кебапчета");
-        html.ShouldContain("3 ingredients, 2 steps");
+        html.ShouldContain("Съставки: 3, стъпки: 2");
         var candidates = Candidates(html);
         candidates.Count.ShouldBe(2);
         CreateRecipeTests.CountOf(html, "action=\"/paste/pick\"").ShouldBe(2);
@@ -164,7 +164,7 @@ public sealed partial class PasteTests
         var html = await BodyAsync(response);
 
         response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-        html.ShouldContain("This doesn&#x27;t look like a recipe.");
+        html.ShouldContain("Това не прилича на рецепта.");
         PastedText(html).ShouldBe(Paste);
         html.ShouldContain("action=\"/paste/manual\"");
     }
@@ -221,8 +221,8 @@ public sealed partial class PasteTests
     }
 
     [Theory]
-    [InlineData("", "Paste some text first.")]
-    [InlineData("   \n ", "Paste some text first.")]
+    [InlineData("", "Първо поставете текст.")]
+    [InlineData("   \n ", "Първо поставете текст.")]
     public async Task EmptyPasteIs422WithoutCallingTheParser(string text, string message)
     {
         await using var factory = new CookbookWebFactory();
@@ -245,7 +245,7 @@ public sealed partial class PasteTests
         using var limit = await PostPasteAsync(client, new string('x', 20000));
 
         tooLong.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-        (await BodyAsync(tooLong)).ShouldContain("The paste is too long (max 20000 characters).");
+        (await BodyAsync(tooLong)).ShouldContain("Текстът е твърде дълъг (максимум 20000 знака).");
         factory.Parser.Calls.Count.ShouldBe(1);
         factory.Parser.Calls[0].Length.ShouldBe(20000);
     }
@@ -277,8 +277,8 @@ public sealed partial class PasteTests
         var html = await BodyAsync(save);
 
         save.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-        html.ShouldContain("Servings must be a whole number from 1 to 1000.");
-        html.ShouldContain("Name is required.");
+        html.ShouldContain("Полето „Порции“ трябва да е цяло число от 1 до 1000.");
+        html.ShouldContain("Името е задължително.");
         (await factory.QueryAsync(db => db.Recipes.CountAsync(TestContext.Current.CancellationToken))).ShouldBe(0);
     }
 
@@ -291,7 +291,7 @@ public sealed partial class PasteTests
 
         var html = await client.GetStringAsync(new Uri("/paste", UriKind.Relative), TestContext.Current.CancellationToken);
 
-        html.ShouldContain("AI parsing is not configured: set Gemini:ApiKey with dotnet user-secrets.");
+        html.ShouldContain("AI разпознаването не е настроено: задайте Gemini:ApiKey с dotnet user-secrets.");
         html.ShouldContain("name=\"sourceText\"");
     }
 

@@ -5,7 +5,7 @@ using Cookbook.Core.Text;
 namespace Cookbook.Core.Editing;
 
 /// <summary>
-/// Prefills the editor from a parsed recipe (SPEC §6.4): units normalized, quantities formatted, tags normalized and
+/// Prefills the editor from a parsed recipe (SPEC §6.4): units normalized and shown in Bulgarian (§4.1), quantities formatted, tags normalized and
 /// joined. Wrong values (e.g. servings 0) are kept as text so validation flags them on save. Rows get no keys.
 /// </summary>
 public static class ParsedRecipeDrafts
@@ -31,7 +31,7 @@ public static class ParsedRecipeDrafts
                     Quantity = i.Quantity is null && i.QuantityMax is not null
                         ? QuantityText.Format(i.QuantityMax, null)
                         : QuantityText.Format(i.Quantity, i.QuantityMax),
-                    Unit = UnitNormalizer.Normalize(i.Unit),
+                    Unit = UnitNormalizer.Display(UnitNormalizer.Normalize(i.Unit)),
                     Name = i.Name,
                     Note = i.Note,
                 })

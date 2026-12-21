@@ -1,11 +1,11 @@
 @model PasteViewModel
 @{
-    ViewData["Title"] = "Paste recipe";
+    ViewData["Title"] = "Постави рецепта";
 }
-<h1 class="h2 mb-3">Paste recipe</h1>
+<h1 class="h2 mb-3">Постави рецепта</h1>
 @if (!Model.IsConfigured)
 {
-    <div class="notice alert alert-info">AI parsing is not configured: set Gemini:ApiKey with dotnet user-secrets.</div>
+    <div class="notice alert alert-info">AI разпознаването не е настроено: задайте Gemini:ApiKey с dotnet user-secrets.</div>
 }
 @if (Model.Message is not null)
 {
@@ -14,9 +14,9 @@
 <form method="post" action="/paste" class="mb-3">
     @Html.AntiForgeryToken()
     @* The newline after the opening tag is dropped by the HTML parser, so a paste starting with one survives. *@
-    <textarea name="sourceText" rows="16" class="form-control mb-2" aria-label="Pasted recipe">
+    <textarea name="sourceText" rows="16" class="form-control mb-2" aria-label="Поставена рецепта">
 @Model.SourceText</textarea>
-    <button type="submit" class="btn btn-primary">@(Model.Message is null ? "Parse" : "Parse again")</button>
+    <button type="submit" class="btn btn-primary">@(Model.Message is null ? "Разпознай" : "Разпознай отново")</button>
 </form>
 @if (Model.OfferManualEntry)
 {
@@ -24,7 +24,7 @@
         <form method="post" action="/paste/manual">
             @Html.AntiForgeryToken()
             <input type="hidden" name="sourceText" value="@Model.SourceText" />
-            <button type="submit" class="btn btn-outline-secondary">Enter manually</button>
+            <button type="submit" class="btn btn-outline-secondary">Въведи ръчно</button>
         </form>
     </div>
 }

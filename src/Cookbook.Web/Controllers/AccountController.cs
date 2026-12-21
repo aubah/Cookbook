@@ -14,7 +14,7 @@ namespace Cookbook.Web.Controllers;
 [AllowAnonymous]
 public sealed partial class AccountController(IOptions<AuthOptions> options, ILogger<AccountController> logger) : Controller
 {
-    public const string WrongCredentials = "Wrong username or password.";
+    public const string WrongCredentials = "Грешно потребителско име или парола.";
     private const int MaxLoggedUsername = 64;
 
     [HttpGet("/login")]

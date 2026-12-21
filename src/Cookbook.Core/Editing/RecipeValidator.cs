@@ -37,28 +37,28 @@ public static class RecipeValidator
         var title = Clean(draft.Title);
         if (title is null)
         {
-            errors["Title"] = "Title is required.";
+            errors["Title"] = "Заглавието е задължително.";
         }
         else
         {
-            CheckLength(title, "Title", "Title", MaxTitle, errors);
+            CheckLength(title, "Title", "Заглавие", MaxTitle, errors);
         }
 
-        var description = Text(draft.Description, "Description", "Description", MaxDescription, errors);
-        var notes = Text(draft.Notes, "Notes", "Notes", MaxNotes, errors);
-        var servings = Number(draft.Servings, "Servings", "Servings", 1, MaxServings, errors);
-        var prep = Number(draft.PrepMinutes, "PrepMinutes", "Prep minutes", 0, MaxMinutes, errors);
-        var cook = Number(draft.CookMinutes, "CookMinutes", "Cook minutes", 0, MaxMinutes, errors);
-        var total = Number(draft.TotalMinutes, "TotalMinutes", "Total minutes", 0, MaxMinutes, errors);
+        var description = Text(draft.Description, "Description", "Описание", MaxDescription, errors);
+        var notes = Text(draft.Notes, "Notes", "Бележки", MaxNotes, errors);
+        var servings = Number(draft.Servings, "Servings", "Порции", 1, MaxServings, errors);
+        var prep = Number(draft.PrepMinutes, "PrepMinutes", "Подготовка (мин)", 0, MaxMinutes, errors);
+        var cook = Number(draft.CookMinutes, "CookMinutes", "Готвене (мин)", 0, MaxMinutes, errors);
+        var total = Number(draft.TotalMinutes, "TotalMinutes", "Общо (мин)", 0, MaxMinutes, errors);
 
         var tags = TagNormalizer.Normalize(draft.Tags);
         if (tags.Count > MaxTags)
         {
-            errors["Tags"] = $"At most {MaxTags} tags.";
+            errors["Tags"] = $"Най-много {MaxTags} етикета.";
         }
         else if (tags.Any(t => t.Length > MaxTag))
         {
-            errors["Tags"] = $"Each tag must be at most {MaxTag} characters.";
+            errors["Tags"] = $"Всеки етикет трябва да е най-много {MaxTag} знака.";
         }
 
         var ingredients = new List<IngredientContent>();
@@ -68,32 +68,32 @@ public static class RecipeValidator
             var name = Clean(row.Name);
             if (name is null)
             {
-                errors[$"{p}.Name"] = "Name is required.";
+                errors[$"{p}.Name"] = "Името е задължително.";
             }
             else
             {
-                CheckLength(name, $"{p}.Name", "Name", MaxIngredientName, errors);
+                CheckLength(name, $"{p}.Name", "Име", MaxIngredientName, errors);
             }
 
             if (!QuantityText.TryParse(row.Quantity, out var quantity, out var quantityMax))
             {
-                errors[$"{p}.Quantity"] = "Quantity must be a number, fraction or range (e.g. 2, 1/2, 1-2).";
+                errors[$"{p}.Quantity"] = "Количеството трябва да е число, дроб или диапазон (напр. 2, 1/2, 1-2).";
             }
 
             var unit = UnitNormalizer.Normalize(row.Unit);
             if (unit is not null)
             {
-                CheckLength(unit, $"{p}.Unit", "Unit", MaxUnit, errors);
+                CheckLength(unit, $"{p}.Unit", "Мярка", MaxUnit, errors);
             }
 
-            var group = Text(row.Group, $"{p}.Group", "Group", MaxGroup, errors);
-            var note = Text(row.Note, $"{p}.Note", "Note", MaxIngredientNote, errors);
+            var group = Text(row.Group, $"{p}.Group", "Група", MaxGroup, errors);
+            var note = Text(row.Note, $"{p}.Note", "Бележка", MaxIngredientNote, errors);
             ingredients.Add(new IngredientContent(group, quantity, quantityMax, unit, name ?? string.Empty, note));
         }
 
         if (ingredients.Count == 0)
         {
-            errors["Ingredients"] = "Add at least one ingredient.";
+            errors["Ingredients"] = "Добавете поне една съставка.";
         }
 
         var steps = new List<StepContent>();
@@ -103,20 +103,20 @@ public static class RecipeValidator
             var text = Clean(row.Text);
             if (text is null)
             {
-                errors[$"{p}.Text"] = "Step text is required.";
+                errors[$"{p}.Text"] = "Текстът на стъпката е задължителен.";
             }
             else
             {
-                CheckLength(text, $"{p}.Text", "Step text", MaxStepText, errors);
+                CheckLength(text, $"{p}.Text", "Текст на стъпката", MaxStepText, errors);
             }
 
-            var section = Text(row.Section, $"{p}.Section", "Section", MaxSection, errors);
+            var section = Text(row.Section, $"{p}.Section", "Раздел", MaxSection, errors);
             steps.Add(new StepContent(section, text ?? string.Empty));
         }
 
         if (steps.Count == 0)
         {
-            errors["Steps"] = "Add at least one step.";
+            errors["Steps"] = "Добавете поне една стъпка.";
         }
 
         return errors.Count > 0
@@ -143,7 +143,7 @@ public static class RecipeValidator
     {
         if (text.Length > max)
         {
-            errors[field] = $"{label} must be at most {max} characters.";
+            errors[field] = $"Полето „{label}“ трябва да е най-много {max} знака.";
         }
     }
 
@@ -160,7 +160,7 @@ public static class RecipeValidator
             return number;
         }
 
-        errors[field] = $"{label} must be a whole number from {min} to {max}.";
+        errors[field] = $"Полето „{label}“ трябва да е цяло число от {min} до {max}.";
         return null;
     }
 }

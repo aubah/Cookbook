@@ -22,6 +22,10 @@ public sealed class RecipeDraftsTests
     }
 
     [Fact]
+    public void UnitsAreShownInTheirBulgarianForm() =>
+        RecipeDrafts.FromRecipe(TestRecipes.Valid("x")).Ingredients.Select(i => i.Unit).ShouldBe(["с.л.", "скилидка"]);
+
+    [Fact]
     public void RowsFollowPositionNotInsertionOrder()
     {
         var recipe = TestRecipes.Valid("x");

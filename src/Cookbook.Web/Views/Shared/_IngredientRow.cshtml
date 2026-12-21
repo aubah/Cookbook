@@ -7,12 +7,12 @@
 <div class="editor-row ingredient-row row g-2 mb-3 mb-md-2">
     <input type="hidden" name="Ingredients.Index" value="@key" />
     <input type="hidden" name="@(p).Key" value="@key" />
-    <div class="col-12 col-md-2"><input name="@(p).Group" value="@Model.Row.Group" class="form-control" placeholder="Group" aria-label="Group" /></div>
-    <div class="col-6 col-md-1"><input name="@(p).Quantity" value="@Model.Row.Quantity" class="form-control" placeholder="Qty" aria-label="Quantity" /></div>
-    <div class="col-6 col-md-2"><input name="@(p).Unit" value="@Model.Row.Unit" class="form-control" placeholder="Unit" aria-label="Unit" /></div>
-    <div class="col-12 col-md-3"><input name="@(p).Name" value="@Model.Row.Name" class="form-control" placeholder="Ingredient" aria-label="Ingredient" /></div>
-    <div class="col-9 col-md-3"><input name="@(p).Note" value="@Model.Row.Note" class="form-control" placeholder="Note" aria-label="Note" /></div>
-    <div class="col-3 col-md-1"><button type="button" class="remove-row" aria-label="Remove ingredient">✕</button></div>
+    <div class="col-12 col-md-2"><input name="@(p).Group" value="@Model.Row.Group" class="form-control" placeholder="Група" aria-label="Група" /></div>
+    <div class="col-6 col-md-1"><input name="@(p).Quantity" value="@Model.Row.Quantity" class="form-control" placeholder="К-во" aria-label="Количество" /></div>
+    <div class="col-6 col-md-2"><input name="@(p).Unit" value="@Model.Row.Unit" class="form-control" placeholder="Мярка" aria-label="Мярка" /></div>
+    <div class="col-12 col-md-3"><input name="@(p).Name" value="@Model.Row.Name" class="form-control" placeholder="Съставка" aria-label="Съставка" /></div>
+    <div class="col-9 col-md-3"><input name="@(p).Note" value="@Model.Row.Note" class="form-control" placeholder="Бележка" aria-label="Бележка" /></div>
+    <div class="col-3 col-md-1"><button type="button" class="remove-row" aria-label="Премахни съставката">✕</button></div>
     @foreach (var field in new[] { "Group", "Quantity", "Unit", "Name", "Note" })
     {
         if (Model.Error($"{p}.{field}") is { } error)

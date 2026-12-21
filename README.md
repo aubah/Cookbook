@@ -45,7 +45,7 @@ Once signed in, the browser stays signed in for 30 days. **Log out** is in the n
 
 **What protects the app:**
 - **Brute force:** after 5 attempts a minute, sign-in is blocked for the rest of that minute.
-- **Username guessing:** every failure gives the same "Wrong username or password.".
+- **Username guessing:** every failure gives the same "Грешно потребителско име или парола." (wrong username or password).
 - **Visible attacks:** each failed sign-in is logged as a Warning.
 - **Injected scripts and clickjacking:** a strict Content-Security-Policy and the other standard security headers block them.
 - **Cross-site requests:** antiforgery tokens on every form, plus SameSite cookies.
@@ -103,7 +103,7 @@ server {
 
 ## Share a recipe
 
-On a recipe's page, **Share** creates a public read-only link (`/s/…`) that works without signing in. It shows the recipe only: no source text, timestamps or other pages. **The link is permanent**: it cannot be revoked or changed, and it stops working only when you delete the recipe.
+On a recipe's page, **Сподели** (Share) creates a public read-only link (`/s/…`) that works without signing in. It shows the recipe only: no source text, timestamps or other pages. **The link is permanent**: it cannot be revoked or changed, and it stops working only when you delete the recipe.
 
 ## Data
 

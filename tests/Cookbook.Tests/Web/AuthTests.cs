@@ -10,7 +10,7 @@ namespace Cookbook.Tests.Web;
 /// <summary>SPEC §6.8: optional single-owner authentication with a username and an Identity password hash.</summary>
 public sealed class AuthTests
 {
-    private const string WrongCredentials = "Wrong username or password.";
+    private const string WrongCredentials = "Грешно потребителско име или парола.";
     private static readonly WebApplicationFactoryClientOptions NoRedirects = new() { AllowAutoRedirect = false };
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -42,7 +42,7 @@ public sealed class AuthTests
         using var post = await Forms.PostAsync(client, "/login", [new("username", "x"), new("password", "anything")]);
 
         home.StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await home.Content.ReadAsStringAsync(Ct)).ShouldNotContain("Log out");
+        (await home.Content.ReadAsStringAsync(Ct)).ShouldNotContain("Изход");
         login.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
         login.Headers.Location!.OriginalString.ShouldBe("/");
         post.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
@@ -88,7 +88,7 @@ public sealed class AuthTests
         loginHtml.ShouldContain("type=\"password\"");
         loginHtml.ShouldContain("name=\"returnUrl\" value=\"/paste\"");
         loginHtml.ShouldNotContain("href=\"/paste\"");
-        loginHtml.ShouldNotContain("Log out");
+        loginHtml.ShouldNotContain("Изход");
     }
 
     [Theory]
@@ -154,7 +154,7 @@ public sealed class AuthTests
         cookie.ShouldNotContain("secure", Case.Insensitive);
         using var home = await GetAsync(client, "/");
         home.StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await home.Content.ReadAsStringAsync(Ct)).ShouldContain("Log out");
+        (await home.Content.ReadAsStringAsync(Ct)).ShouldContain("Изход");
     }
 
     [Theory]
@@ -188,7 +188,7 @@ public sealed class AuthTests
         using var sixth = await LoginAsync(client);
 
         sixth.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
-        (await sixth.Content.ReadAsStringAsync(Ct)).ShouldContain("Too many attempts. Try again in a minute.");
+        (await sixth.Content.ReadAsStringAsync(Ct)).ShouldContain("Твърде много опити. Опитайте отново след минута.");
         AuthCookie(sixth).ShouldBeNull();
     }
 

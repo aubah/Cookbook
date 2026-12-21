@@ -41,7 +41,7 @@ document.addEventListener("click", function (e) {
 
     var input = button.parentElement.querySelector(".share-url");
     function copied() {
-        button.textContent = "Copied";
+        button.textContent = "Копирано";
     }
 
     if (navigator.clipboard && window.isSecureContext) {

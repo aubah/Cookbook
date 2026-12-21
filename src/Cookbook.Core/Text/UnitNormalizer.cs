@@ -15,9 +15,30 @@ public static class UnitNormalizer
         ["pcs"] = ["pc", "pcs", "piece", "pieces", "бр", "брой", "броя"],
         ["pinch"] = ["pinch", "pinches", "щипка", "щипки"],
         ["clove"] = ["clove", "cloves", "скилидка", "скилидки"],
-        ["oz"] = ["oz", "ounce", "ounces"],
-        ["lb"] = ["lb", "lbs", "pound", "pounds"],
+        ["oz"] = ["oz", "ounce", "ounces", "унция", "унции"],
+        ["lb"] = ["lb", "lbs", "pound", "pounds", "фунт", "фунта"],
     });
+
+    /// <summary>Bulgarian display form of each canonical code (SPEC §4.1, §6.12). Each one normalizes back to its code.</summary>
+    private static readonly Dictionary<string, string> DisplayForms = new(StringComparer.Ordinal)
+    {
+        ["g"] = "г",
+        ["kg"] = "кг",
+        ["ml"] = "мл",
+        ["l"] = "л",
+        ["tsp"] = "ч.л.",
+        ["tbsp"] = "с.л.",
+        ["cup"] = "ч.ч.",
+        ["pcs"] = "бр.",
+        ["pinch"] = "щипка",
+        ["clove"] = "скилидка",
+        ["oz"] = "унция",
+        ["lb"] = "фунт",
+    };
+
+    /// <summary>A canonical code → its Bulgarian form; any other unit (and null) is returned unchanged.</summary>
+    public static string? Display(string? unit) =>
+        unit is not null && DisplayForms.TryGetValue(unit, out var display) ? display : unit;
 
     public static string? Normalize(string? unit)
     {

@@ -1,21 +1,21 @@
 @model RecipeListViewModel
 @{
-    ViewData["Title"] = "Recipes";
+    ViewData["Title"] = "Рецепти";
 }
-<h1 class="h2 mb-3">Recipes</h1>
+<h1 class="h2 mb-3">Рецепти</h1>
 <form method="get" action="/" class="search d-flex flex-wrap gap-2 mb-3" role="search">
-    <input type="search" name="q" value="@Model.Query" class="form-control flex-grow-1 w-auto" placeholder="Search title, ingredient or tag" aria-label="Search"
+    <input type="search" name="q" value="@Model.Query" class="form-control flex-grow-1 w-auto" placeholder="Търсене по заглавие, съставка или етикет" aria-label="Търсене"
            hx-get="/" hx-trigger="input changed delay:300ms, search" hx-target="#recipe-list" hx-swap="outerHTML"
            hx-push-url="true" hx-include="closest form" />
     @if (!string.IsNullOrWhiteSpace(Model.Tag))
     {
         <input type="hidden" name="tag" value="@Model.Tag" />
         <span class="active-tag badge text-bg-primary d-inline-flex align-items-center gap-1 fs-6 fw-normal">
-            Tag: @Model.Tag
-            <a href="/@(string.IsNullOrWhiteSpace(Model.Query) ? "" : "?q=" + Uri.EscapeDataString(Model.Query))" class="text-reset text-decoration-none" aria-label="Clear tag">✕</a>
+            Етикет: @Model.Tag
+            <a href="/@(string.IsNullOrWhiteSpace(Model.Query) ? "" : "?q=" + Uri.EscapeDataString(Model.Query))" class="text-reset text-decoration-none" aria-label="Изчисти етикета">✕</a>
         </span>
     }
-    <button type="submit" class="btn btn-primary">Search</button>
+    <button type="submit" class="btn btn-primary">Търси</button>
 </form>
 @if (Model.Tags.Count > 0)
 {

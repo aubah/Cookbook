@@ -212,20 +212,22 @@ All of these are pure functions in `Cookbook.Core`, fully unit-tested.
 
 Input: trim, collapse whitespace runs to one space, strip trailing `.` characters, and compare case-insensitively (invariant culture). Empty → `null`. Known synonyms map to a canonical code. **Unknown units are kept as given** (trimmed). There is no conversion between units (D18).
 
-| Canonical | Synonyms (after the steps above) |
-|---|---|
-| `g` | g, gr, gram, grams, gramme, grammes, г, гр, грам, грама |
-| `kg` | kg, kilo, kilos, kilogram, kilograms, кг, килограм, килограма |
-| `ml` | ml, milliliter, milliliters, millilitre, millilitres, мл |
-| `l` | l, liter, liters, litre, litres, л, литър, литра |
-| `tsp` | tsp, teaspoon, teaspoons, ч.л, ч. л, чаена лъжичка, чаени лъжички, лъжичка, лъжички |
-| `tbsp` | tbsp, tbs, tablespoon, tablespoons, с.л, с. л, супена лъжица, супени лъжици, лъжица, лъжици |
-| `cup` | cup, cups, ч.ч, ч. ч, чаша, чаши, чаена чаша, чаени чаши |
-| `pcs` | pc, pcs, piece, pieces, бр, брой, броя |
-| `pinch` | pinch, pinches, щипка, щипки |
-| `clove` | clove, cloves, скилидка, скилидки |
-| `oz` | oz, ounce, ounces |
-| `lb` | lb, lbs, pound, pounds |
+| Canonical | Synonyms (after the steps above) | Display (`UnitNormalizer.Display`) |
+|---|---|---|
+| `g` | g, gr, gram, grams, gramme, grammes, г, гр, грам, грама | г |
+| `kg` | kg, kilo, kilos, kilogram, kilograms, кг, килограм, килограма | кг |
+| `ml` | ml, milliliter, milliliters, millilitre, millilitres, мл | мл |
+| `l` | l, liter, liters, litre, litres, л, литър, литра | л |
+| `tsp` | tsp, teaspoon, teaspoons, ч.л, ч. л, чаена лъжичка, чаени лъжички, лъжичка, лъжички | ч.л. |
+| `tbsp` | tbsp, tbs, tablespoon, tablespoons, с.л, с. л, супена лъжица, супени лъжици, лъжица, лъжици | с.л. |
+| `cup` | cup, cups, ч.ч, ч. ч, чаша, чаши, чаена чаша, чаени чаши | ч.ч. |
+| `pcs` | pc, pcs, piece, pieces, бр, брой, броя | бр. |
+| `pinch` | pinch, pinches, щипка, щипки | щипка |
+| `clove` | clove, cloves, скилидка, скилидки | скилидка |
+| `oz` | oz, ounce, ounces, унция, унции | унция |
+| `lb` | lb, lbs, pound, pounds, фунт, фунта | фунт |
+
+**Display (Bulgarian UI, §6.12).** The database always stores the canonical code, and the Gemini prompt (§5.4) is unchanged. `UnitNormalizer.Display(string?) → string?` maps a canonical code to its Bulgarian display form and returns any other unit unchanged. Every place that shows a unit uses it: the details and public pages, and the editor's Unit field (for a saved recipe and for a parsed prefill). Every display form normalizes back to its code (`Normalize(Display(c)) == c`), so saving an untouched editor never changes the stored unit.
 
 ### 4.2 Quantities (`QuantityText.Parse` / `QuantityText.Format`)
 
@@ -427,7 +429,7 @@ Every non-success page keeps the paste in the textarea (**Parse again**) and off
 
 ### 6.7 Details
 
-Title; description; servings and times (`1 h 30 min` style; parts that are not set are omitted); tags (each links to `/?tag=`; only when shown, §6.10); ingredients grouped under `GroupName` in order (formatted quantity, unit, name, then note in parentheses); numbered steps with section headers; notes; created and updated times in `Ui:TimeZone`; the source text in a collapsed `<details>`; Edit and Delete links; the **Share** section (§6.11).
+Title; description; servings and times (`1 ч 30 мин` style, §6.12; parts that are not set are omitted); tags (each links to `/?tag=`; only when shown, §6.10); ingredients grouped under `GroupName` in order (formatted quantity, unit, name, then note in parentheses); numbered steps with section headers; notes; created and updated times in `Ui:TimeZone`; the source text in a collapsed `<details>`; Edit and Delete links; the **Share** section (§6.11).
 
 ### 6.8 Authentication & hardening (single owner)
 
@@ -491,6 +493,63 @@ Title; description; servings and times (`1 h 30 min` style; parts that are not s
   - Extra headers: `X-Robots-Tag: noindex, nofollow` (and a matching `<meta name="robots">`). The §6.8 security headers apply unchanged.
 - The token is never logged.
 
+### 6.12 Language: Bulgarian UI
+
+- **Every text a browser shows is Bulgarian**: page titles, nav, headings, labels, placeholders, `aria-label`s, buttons, notices, empty states, validation and parser messages, the login/rate-limit messages, and `site.js` text. `<html lang="bg">` on both layouts. There is no language switch and no localization framework (resource files, `IStringLocalizer`, request cultures): the strings are written directly in the views and code.
+- **Stays English:** server logs (§2.7), the `hash-password` CLI (§6.9), the Gemini prompt and schema (§5.4, §5.5), config keys inside messages (`Gemini:ApiKey`…), routes, form field names, CSS classes and the `/health` JSON. Recipe content is never translated (D12).
+- **Units** use the §4.1 display forms. **Durations** (`Durations.Format`): `45 мин`, `2 ч`, `1 ч 30 мин`, `0 мин`. Dates keep `yyyy-MM-dd HH:mm`.
+- **Plurals are avoided** with "label: number" forms, so no plural rules are needed.
+- Where this spec quotes an English UI string elsewhere, it names the message; the text shown is its Bulgarian form below. The `{…}` placeholders are filled in as before.
+
+| Where | English (spec reference) | Bulgarian (shown) |
+|---|---|---|
+| Brand, title suffix | Cookbook, "… - Cookbook" | Готварска книга, "… - Готварска книга" |
+| Nav | Recipes · Paste recipe · Add manually · Settings · Log out | Рецепти · Постави рецепта · Добави ръчно · Настройки · Изход |
+| Login | Sign in (title, heading, button) · Username · Password | Вход · Потребител · Парола |
+| Login | Wrong username or password. | Грешно потребителско име или парола. |
+| Login rate limit | Too many attempts. Try again in a minute. | Твърде много опити. Опитайте отново след минута. |
+| List | Recipes (title, heading) · Search (button, aria) | Рецепти · Търси (button) / Търсене (aria) |
+| List | placeholder "Search title, ingredient or tag" | Търсене по заглавие, съставка или етикет |
+| List | Tag: {tag} · aria "Clear tag" | Етикет: {tag} · Изчисти етикета |
+| List | No recipes yet. Paste one. · No recipes match. | Все още няма рецепти. Поставете една. · Няма съвпадащи рецепти. |
+| List, details, public | Serves {n} | Порции: {n} |
+| Details, public | Prep · Cook · Total (facts: "Prep 15 min") | Подготовка · Готвене · Общо ("Подготовка 15 мин") |
+| Details, public | Ingredients · Steps · Notes | Съставки · Стъпки · Бележки |
+| Details | Edit · Delete · Source text · "Created {t} · Updated {t}" | Редактирай · Изтрий · Изходен текст · "Създадена {t} · Обновена {t}" |
+| Details, Share | Share (heading, button) · aria "Share link" · Copy / Copied | Споделяне (heading) · Сподели (button) · Връзка за споделяне · Копирай / Копирано |
+| Details, Share | Anyone with the link can view this recipe. The link cannot be revoked. | Всеки с връзката може да види рецептата. Връзката не може да бъде отменена. |
+| Details, Share (shared) | Anyone with this link can view the recipe. It cannot be revoked. | Всеки с тази връзка може да види рецептата. Тя не може да бъде отменена. |
+| Delete | title "Delete {title}" · heading "Delete recipe" | Изтриване на {title} · Изтриване на рецепта |
+| Delete | Delete {title}? This cannot be undone. · Delete · Cancel | Да се изтрие ли {title}? Това не може да бъде отменено. · Изтрий · Отказ |
+| Editor | New recipe · Edit recipe | Нова рецепта · Редактиране на рецепта |
+| Editor | Title · Description · Servings · Prep minutes · Cook minutes · Total minutes | Заглавие · Описание · Порции · Подготовка (мин) · Готвене (мин) · Общо (мин) |
+| Editor | Ingredients · + Ingredient · Steps · + Step · Tags (comma-separated) · Notes · Save | Съставки · + Съставка · Стъпки · + Стъпка · Етикети (разделени със запетая) · Бележки · Запази |
+| Editor rows | Group · Qty (aria Quantity) · Unit · Ingredient · Note · Remove ingredient | Група · К-во (aria Количество) · Мярка · Съставка · Бележка · Премахни съставката |
+| Editor rows | Section · Step · Remove step | Раздел · Стъпка · Премахни стъпката |
+| Editor | Source text | Изходен текст |
+| Duplicate warning | A recipe named “{title}” already exists. · Open it · Save anyway | Вече има рецепта с име „{title}“. · Отвори я · Запази въпреки това |
+| Validation | Title is required. · Name is required. · Step text is required. | Заглавието е задължително. · Името е задължително. · Текстът на стъпката е задължителен. |
+| Validation | {label} must be at most {max} characters. | Полето „{label}“ трябва да е най-много {max} знака. |
+| Validation | {label} must be a whole number from {min} to {max}. | Полето „{label}“ трябва да е цяло число от {min} до {max}. |
+| Validation | At most {n} tags. · Each tag must be at most {n} characters. | Най-много {n} етикета. · Всеки етикет трябва да е най-много {n} знака. |
+| Validation | Quantity must be a number, fraction or range (e.g. 2, 1/2, 1-2). | Количеството трябва да е число, дроб или диапазон (напр. 2, 1/2, 1-2). |
+| Validation | Add at least one ingredient. · Add at least one step. | Добавете поне една съставка. · Добавете поне една стъпка. |
+| Validation | The source text is too long (max {n} characters). | Изходният текст е твърде дълъг (максимум {n} знака). |
+| Validation labels | Title, Description, Notes, Name, Unit, Group, Note, Step text, Section | Заглавие, Описание, Бележки, Име, Мярка, Група, Бележка, Текст на стъпката, Раздел |
+| Paste | Paste recipe (title, heading) · aria "Pasted recipe" | Постави рецепта · Поставена рецепта |
+| Paste | Parse · Parse again · Enter manually | Разпознай · Разпознай отново · Въведи ръчно |
+| Paste | Paste some text first. · The paste is too long (max {n} characters). | Първо поставете текст. · Текстът е твърде дълъг (максимум {n} знака). |
+| Paste | This doesn't look like a recipe. | Това не прилича на рецепта. |
+| Paste | AI parsing is not configured: set Gemini:ApiKey with dotnet user-secrets. | AI разпознаването не е настроено: задайте Gemini:ApiKey с dotnet user-secrets. |
+| Parser (§5.3) | Free-tier quota reached. Try again later. | Безплатната квота е изчерпана. Опитайте по-късно. |
+| Parser (§5.3) | The AI service is unavailable. Try again. | AI услугата не е достъпна. Опитайте отново. |
+| Parser (§5.3) | The AI service returned an unusable answer. Try again, or enter the recipe manually. | AI услугата върна неизползваем отговор. Опитайте отново или въведете рецептата ръчно. |
+| Parser (§5.3) | The AI service rejected the request (HTTP {code}). Check Gemini:ApiKey and Gemini:Model. | AI услугата отхвърли заявката (HTTP {code}). Проверете Gemini:ApiKey и Gemini:Model. |
+| Picker | title "Pick a recipe" · heading "This paste has {n} recipes" · "Pick the one to review and save." | Избор на рецепта · Намерени рецепти: {n} · Изберете коя да прегледате и запазите. |
+| Picker | (untitled) · "{i} ingredients, {s} steps" · Use this | (без заглавие) · "Съставки: {i}, стъпки: {s}" · Избери |
+| Settings | Settings · Show tags · Save | Настройки · Показвай етикетите · Запази |
+| Settings | Shows tags in the recipe list and on recipe pages. The editor always shows them. | Показва етикетите в списъка и на страниците на рецептите. Редакторът винаги ги показва. |
+
 ---
 
 ## 7. Explicit Anti-Goals (v1)
@@ -509,5 +568,5 @@ Out of scope. Do not build, stub or "prepare" these:
 10. Re-parsing a saved recipe from its source text (D31).
 11. Reordering rows in the editor (drag/drop or move up/down), and pagination.
 12. Saving parsed recipes without the editor review.
-13. Translation of recipes.
+13. Translation of recipes. A second UI language, a language switch or a localization framework (the UI is Bulgarian only, §6.12).
 14. Browser/UI automation tests and backup jobs (the SQLite file is the backup, D21).

@@ -48,12 +48,12 @@ public sealed class DetailsTests
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         html.ShouldContain("<h1>Пиле на скара</h1>");
         html.ShouldContain("Juicy grilled chicken.");
-        html.ShouldContain("Serves 4");
-        html.ShouldContain("Prep 15 min");
-        html.ShouldContain("Cook 1 h 15 min");
+        html.ShouldContain("Порции: 4");
+        html.ShouldContain("Подготовка 15 мин");
+        html.ShouldContain("Готвене 1 ч 15 мин");
         html.ShouldNotContain("Total ");
-        html.ShouldContain("1.5 tbsp olive oil");
-        html.ShouldContain("1–2 clove garlic (crushed)");
+        html.ShouldContain("1.5 с.л. olive oil");
+        html.ShouldContain("1–2 скилидка garlic (crushed)");
         html.ShouldContain("salt (to taste)");
         CreateRecipeTests.CountOf(html, "<h3>Marinade</h3>").ShouldBe(1);
         CreateRecipeTests.CountOf(html, "<h3>Prep</h3>").ShouldBe(1);

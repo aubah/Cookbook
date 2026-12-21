@@ -25,41 +25,41 @@
     }
 
     <div class="actions d-flex flex-wrap gap-2 mb-4">
-        <a href="/recipes/@r.Id/edit" class="btn btn-sm btn-outline-primary">Edit</a>
-        <a href="/recipes/@r.Id/delete" class="btn btn-sm btn-outline-danger">Delete</a>
+        <a href="/recipes/@r.Id/edit" class="btn btn-sm btn-outline-primary">Редактирай</a>
+        <a href="/recipes/@r.Id/delete" class="btn btn-sm btn-outline-danger">Изтрий</a>
     </div>
 
     <partial name="_RecipeBody" model="r" />
 
-    <p class="meta small text-body-secondary mt-4">Created @Model.TimeZone.Format(r.CreatedAt) · Updated @Model.TimeZone.Format(r.UpdatedAt)</p>
+    <p class="meta small text-body-secondary mt-4">Създадена @Model.TimeZone.Format(r.CreatedAt) · Обновена @Model.TimeZone.Format(r.UpdatedAt)</p>
 
     @if (r.SourceText is not null)
     {
         <details class="source">
-            <summary>Source text</summary>
+            <summary>Изходен текст</summary>
             <pre class="bg-body-tertiary border rounded p-2 mt-2">@r.SourceText</pre>
         </details>
     }
 
     <section class="share card mt-4">
         <div class="card-body">
-            <h2 class="h5">Share</h2>
+            <h2 class="h5">Споделяне</h2>
             @if (r.ShareToken is null)
             {
-                <p class="small text-body-secondary">Anyone with the link can view this recipe. The link cannot be revoked.</p>
+                <p class="small text-body-secondary">Всеки с връзката може да види рецептата. Връзката не може да бъде отменена.</p>
                 <form method="post" action="/recipes/@r.Id/share">
                     @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-sm btn-outline-primary">Share</button>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Сподели</button>
                 </form>
             }
             else
             {
                 var path = $"/s/{r.ShareToken}";
-                <p class="small text-body-secondary">Anyone with this link can view the recipe. It cannot be revoked.</p>
+                <p class="small text-body-secondary">Всеки с тази връзка може да види рецептата. Тя не може да бъде отменена.</p>
                 <p class="mb-2"><a href="@path" class="share-link">@path</a></p>
                 <div class="input-group input-group-sm">
-                    <input type="text" class="form-control share-url" readonly aria-label="Share link" value="@path" />
-                    <button type="button" class="btn btn-outline-secondary copy-share">Copy</button>
+                    <input type="text" class="form-control share-url" readonly aria-label="Връзка за споделяне" value="@path" />
+                    <button type="button" class="btn btn-outline-secondary copy-share">Копирай</button>
                 </div>
             }
         </div>

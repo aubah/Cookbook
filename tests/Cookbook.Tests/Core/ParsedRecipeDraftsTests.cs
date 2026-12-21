@@ -36,8 +36,8 @@ public sealed class ParsedRecipeDraftsTests
         draft.Tags.ShouldBe("grill, скара");
         draft.Ingredients.Select(i => (i.Group, i.Quantity, i.Unit, i.Name, i.Note)).ShouldBe(
         [
-            ("Marinade", "1.5", "tbsp", "olive oil", null),
-            (null, "1–2", "clove", "garlic", "crushed"),
+            ("Marinade", "1.5", "с.л.", "olive oil", null),
+            (null, "1–2", "скилидка", "garlic", "crushed"),
             (null, "", null, "salt", "to taste"),
         ]);
         draft.Steps.Select(s => (s.Section, s.Text)).ShouldBe([("Prep", "Mix the marinade."), (null, "Grill.")]);

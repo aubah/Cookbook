@@ -1,9 +1,9 @@
 @model PickerViewModel
 @{
-    ViewData["Title"] = "Pick a recipe";
+    ViewData["Title"] = "Избор на рецепта";
 }
-<h1 class="h2">This paste has @Model.Candidates.Count recipes</h1>
-<p>Pick the one to review and save.</p>
+<h1 class="h2">Намерени рецепти: @Model.Candidates.Count</h1>
+<p>Изберете коя да прегледате и запазите.</p>
 <ul class="candidates list-group">
     @foreach (var candidate in Model.Candidates)
     {
@@ -14,10 +14,10 @@
                 <input type="hidden" name="sourceText" value="@Model.SourceText" />
                 <input type="hidden" name="candidate" value="@candidate.Json" />
                 <div class="flex-grow-1">
-                    <strong>@(string.IsNullOrWhiteSpace(r.Title) ? "(untitled)" : r.Title)</strong>
-                    <div class="small text-body-secondary">@(r.Ingredients?.Count ?? 0) ingredients, @(r.Steps?.Count ?? 0) steps</div>
+                    <strong>@(string.IsNullOrWhiteSpace(r.Title) ? "(без заглавие)" : r.Title)</strong>
+                    <div class="small text-body-secondary">Съставки: @(r.Ingredients?.Count ?? 0), стъпки: @(r.Steps?.Count ?? 0)</div>
                 </div>
-                <button type="submit" class="btn btn-primary">Use this</button>
+                <button type="submit" class="btn btn-primary">Избери</button>
             </form>
         </li>
     }

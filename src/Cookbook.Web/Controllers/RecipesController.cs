@@ -47,7 +47,7 @@ public sealed class RecipesController(RecipeStore store, SettingsStore settings,
         var errors = new Dictionary<string, string>(validation.Errors, StringComparer.Ordinal);
         if (source is { Length: > Limits.MaxSourceText })
         {
-            errors["SourceText"] = $"The source text is too long (max {Limits.MaxSourceText} characters).";
+            errors["SourceText"] = $"Изходният текст е твърде дълъг (максимум {Limits.MaxSourceText} знака).";
         }
 
         if (validation.Content is null || errors.Count > 0)

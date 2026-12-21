@@ -17,7 +17,7 @@ internal static class Editors
         IReadOnlyDictionary<string, string>? errors = null,
         int statusCode = StatusCodes.Status200OK,
         DuplicateTitle? duplicate = null) =>
-        Render(controller, new EditorViewModel(RowKeys.EnsureKeys(draft), errors ?? NoErrors, "/recipes", "New recipe", sourceText, PostsSourceText: true, duplicate), statusCode);
+        Render(controller, new EditorViewModel(RowKeys.EnsureKeys(draft), errors ?? NoErrors, "/recipes", "Нова рецепта", sourceText, PostsSourceText: true, duplicate), statusCode);
 
     /// <summary>The edit editor: posts to <c>/recipes/{id}</c>; the stored paste is shown but never posted.</summary>
     public static ViewResult EditEditor(
@@ -28,7 +28,7 @@ internal static class Editors
         IReadOnlyDictionary<string, string>? errors = null,
         int statusCode = StatusCodes.Status200OK,
         DuplicateTitle? duplicate = null) =>
-        Render(controller, new EditorViewModel(RowKeys.EnsureKeys(draft), errors ?? NoErrors, $"/recipes/{id}", "Edit recipe", storedSourceText, PostsSourceText: false, duplicate), statusCode);
+        Render(controller, new EditorViewModel(RowKeys.EnsureKeys(draft), errors ?? NoErrors, $"/recipes/{id}", "Редактиране на рецепта", storedSourceText, PostsSourceText: false, duplicate), statusCode);
 
     private static ViewResult Render(Controller controller, EditorViewModel model, int statusCode)
     {

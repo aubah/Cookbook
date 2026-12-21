@@ -217,9 +217,9 @@ public sealed class GeminiRecipeParserTests
             return (await parser.ParseAsync(Paste, TestContext.Current.CancellationToken)).ShouldBeOfType<ParseResult.Failure>().Message;
         }
 
-        (await MessageFor(HttpStatusCode.TooManyRequests)).ShouldBe("Free-tier quota reached. Try again later.");
-        (await MessageFor(HttpStatusCode.Forbidden)).ShouldBe("The AI service rejected the request (HTTP 403). Check Gemini:ApiKey and Gemini:Model.");
-        (await MessageFor(HttpStatusCode.BadGateway)).ShouldBe("The AI service is unavailable. Try again.");
+        (await MessageFor(HttpStatusCode.TooManyRequests)).ShouldBe("Безплатната квота е изчерпана. Опитайте по-късно.");
+        (await MessageFor(HttpStatusCode.Forbidden)).ShouldBe("AI услугата отхвърли заявката (HTTP 403). Проверете Gemini:ApiKey и Gemini:Model.");
+        (await MessageFor(HttpStatusCode.BadGateway)).ShouldBe("AI услугата не е достъпна. Опитайте отново.");
     }
 
     [Fact]

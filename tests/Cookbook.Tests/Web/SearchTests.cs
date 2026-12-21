@@ -142,14 +142,14 @@ public sealed partial class SearchTests
         await using var seeded = await SeededAsync();
         using var client = seeded.CreateClient();
         var noMatch = await client.GetStringAsync(new Uri("/?q=zzz", UriKind.Relative), TestContext.Current.CancellationToken);
-        noMatch.ShouldContain("No recipes match.");
-        noMatch.ShouldNotContain("No recipes yet.");
+        noMatch.ShouldContain("Няма съвпадащи рецепти.");
+        noMatch.ShouldNotContain("Все още няма рецепти.");
 
         await using var empty = new CookbookWebFactory();
         using var emptyClient = empty.CreateClient();
         var none = await emptyClient.GetStringAsync(new Uri("/?q=zzz", UriKind.Relative), TestContext.Current.CancellationToken);
-        none.ShouldContain("No recipes yet. Paste one.");
-        none.ShouldNotContain("No recipes match.");
+        none.ShouldContain("Все още няма рецепти. Поставете една.");
+        none.ShouldNotContain("Няма съвпадащи рецепти.");
     }
 
     [GeneratedRegex("""<a href="/recipes/\d+">([^<]*)</a>""")]

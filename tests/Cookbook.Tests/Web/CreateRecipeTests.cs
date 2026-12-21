@@ -80,16 +80,16 @@ public sealed class CreateRecipeTests
     }
 
     [Theory]
-    [InlineData("Title", "Title is required.")]
-    [InlineData("NoIngredients", "Add at least one ingredient.")]
-    [InlineData("NoSteps", "Add at least one step.")]
-    [InlineData("IngredientName", "Name is required.")]
-    [InlineData("Quantity", "Quantity must be a number, fraction or range")]
-    [InlineData("StepText", "Step text is required.")]
-    [InlineData("Servings0", "Servings must be a whole number from 1 to 1000.")]
-    [InlineData("Minutes", "Total minutes must be a whole number from 0 to 10080.")]
-    [InlineData("Tags", "At most 20 tags.")]
-    [InlineData("LongTitle", "Title must be at most 200 characters.")]
+    [InlineData("Title", "Заглавието е задължително.")]
+    [InlineData("NoIngredients", "Добавете поне една съставка.")]
+    [InlineData("NoSteps", "Добавете поне една стъпка.")]
+    [InlineData("IngredientName", "Името е задължително.")]
+    [InlineData("Quantity", "Количеството трябва да е число, дроб или диапазон")]
+    [InlineData("StepText", "Текстът на стъпката е задължителен.")]
+    [InlineData("Servings0", "Полето „Порции“ трябва да е цяло число от 1 до 1000.")]
+    [InlineData("Minutes", "Полето „Общо (мин)“ трябва да е цяло число от 0 до 10080.")]
+    [InlineData("Tags", "Най-много 20 етикета.")]
+    [InlineData("LongTitle", "Полето „Заглавие“ трябва да е най-много 200 знака.")]
     public async Task InvalidPostIs422WithMessageKeepsValuesAndStoresNothing(string rule, string message)
     {
         await using var factory = new CookbookWebFactory();

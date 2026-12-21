@@ -4,7 +4,7 @@ using Cookbook.Core.Text;
 
 namespace Cookbook.Core.Editing;
 
-/// <summary>The editor's values for a stored recipe (SPEC §6.4, edit). Rows follow <c>Position</c>; rows get no keys.</summary>
+/// <summary>The editor's values for a stored recipe (SPEC §6.4, edit); units in their Bulgarian form (§4.1). Rows follow <c>Position</c>; rows get no keys.</summary>
 public static class RecipeDrafts
 {
     public static RecipeDraft FromRecipe(Recipe recipe)
@@ -26,7 +26,7 @@ public static class RecipeDrafts
                 {
                     Group = i.GroupName,
                     Quantity = QuantityText.Format(i.Quantity, i.QuantityMax),
-                    Unit = i.Unit,
+                    Unit = UnitNormalizer.Display(i.Unit),
                     Name = i.Name,
                     Note = i.Note,
                 })

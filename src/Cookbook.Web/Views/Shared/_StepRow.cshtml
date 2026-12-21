@@ -7,9 +7,9 @@
 <div class="editor-row step-row row g-2 mb-3 mb-md-2">
     <input type="hidden" name="Steps.Index" value="@key" />
     <input type="hidden" name="@(p).Key" value="@key" />
-    <div class="col-12 col-md-3"><input name="@(p).Section" value="@Model.Row.Section" class="form-control" placeholder="Section" aria-label="Section" /></div>
-    <div class="col-9 col-md-8"><textarea name="@(p).Text" rows="2" class="form-control" placeholder="Step" aria-label="Step">@Model.Row.Text</textarea></div>
-    <div class="col-3 col-md-1"><button type="button" class="remove-row" aria-label="Remove step">✕</button></div>
+    <div class="col-12 col-md-3"><input name="@(p).Section" value="@Model.Row.Section" class="form-control" placeholder="Раздел" aria-label="Раздел" /></div>
+    <div class="col-9 col-md-8"><textarea name="@(p).Text" rows="2" class="form-control" placeholder="Стъпка" aria-label="Стъпка">@Model.Row.Text</textarea></div>
+    <div class="col-3 col-md-1"><button type="button" class="remove-row" aria-label="Премахни стъпката">✕</button></div>
     @foreach (var field in new[] { "Section", "Text" })
     {
         if (Model.Error($"{p}.{field}") is { } error)

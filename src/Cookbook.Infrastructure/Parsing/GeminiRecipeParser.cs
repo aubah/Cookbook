@@ -14,9 +14,9 @@ namespace Cookbook.Infrastructure.Parsing;
 /// </summary>
 public sealed partial class GeminiRecipeParser : IRecipeParser
 {
-    private const string QuotaMessage = "Free-tier quota reached. Try again later.";
-    private const string UnavailableMessage = "The AI service is unavailable. Try again.";
-    private const string InvalidMessage = "The AI service returned an unusable answer. Try again, or enter the recipe manually.";
+    private const string QuotaMessage = "Безплатната квота е изчерпана. Опитайте по-късно.";
+    private const string UnavailableMessage = "AI услугата не е достъпна. Опитайте отново.";
+    private const string InvalidMessage = "AI услугата върна неизползваем отговор. Опитайте отново или въведете рецептата ръчно.";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -105,7 +105,7 @@ public sealed partial class GeminiRecipeParser : IRecipeParser
             case 400 or 401 or 403 or 404:
                 return new ParseResult.Failure(
                     ParseFailureKind.Rejected,
-                    string.Create(CultureInfo.InvariantCulture, $"The AI service rejected the request (HTTP {(int)status}). Check Gemini:ApiKey and Gemini:Model."));
+                    string.Create(CultureInfo.InvariantCulture, $"AI услугата отхвърли заявката (HTTP {(int)status}). Проверете Gemini:ApiKey и Gemini:Model."));
             case < 200 or > 299:
                 return new ParseResult.Failure(ParseFailureKind.Unavailable, UnavailableMessage);
         }

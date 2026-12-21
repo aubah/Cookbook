@@ -2,11 +2,11 @@
 <div id="recipe-list">
     @if (!Model.AnyRecipes)
     {
-        <p class="empty text-body-secondary">No recipes yet. Paste one.</p>
+        <p class="empty text-body-secondary">Все още няма рецепти. Поставете една.</p>
     }
     else if (Model.Recipes.Count == 0)
     {
-        <p class="empty text-body-secondary">No recipes match.</p>
+        <p class="empty text-body-secondary">Няма съвпадащи рецепти.</p>
     }
     else
     {
@@ -30,7 +30,7 @@
                         }
                         @if (recipe.Servings is { } servings)
                         {
-                            <span class="servings">Serves @servings</span>
+                            <span class="servings">Порции: @servings</span>
                         }
                     </div>
                 </li>

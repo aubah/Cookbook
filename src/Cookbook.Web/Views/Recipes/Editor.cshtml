@@ -7,7 +7,7 @@
 @if (Model.SourceText is not null)
 {
     <details class="source mb-3" open>
-        <summary>Source text</summary>
+        <summary>Изходен текст</summary>
         <pre class="source-text">@Model.SourceText</pre>
     </details>
 }
@@ -19,20 +19,20 @@
     }
     <span class="error">@Model.Error("SourceText")</span>
     <div class="mb-3">
-        <label class="form-label d-block">Title <input name="Title" value="@d.Title" class="form-control" required maxlength="@RecipeValidator.MaxTitle" /></label>
+        <label class="form-label d-block">Заглавие <input name="Title" value="@d.Title" class="form-control" required maxlength="@RecipeValidator.MaxTitle" /></label>
         <span class="error">@Model.Error("Title")</span>
     </div>
 
     <div class="mb-3">
-        <label class="form-label d-block">Description <textarea name="Description" rows="2" class="form-control">@d.Description</textarea></label>
+        <label class="form-label d-block">Описание <textarea name="Description" rows="2" class="form-control">@d.Description</textarea></label>
         <span class="error">@Model.Error("Description")</span>
     </div>
 
     <div class="numbers row g-2 mb-3">
-        <div class="col-6 col-md-3"><label class="form-label d-block">Servings <input name="Servings" value="@d.Servings" class="form-control" inputmode="numeric" /></label></div>
-        <div class="col-6 col-md-3"><label class="form-label d-block">Prep minutes <input name="PrepMinutes" value="@d.PrepMinutes" class="form-control" inputmode="numeric" /></label></div>
-        <div class="col-6 col-md-3"><label class="form-label d-block">Cook minutes <input name="CookMinutes" value="@d.CookMinutes" class="form-control" inputmode="numeric" /></label></div>
-        <div class="col-6 col-md-3"><label class="form-label d-block">Total minutes <input name="TotalMinutes" value="@d.TotalMinutes" class="form-control" inputmode="numeric" /></label></div>
+        <div class="col-6 col-md-3"><label class="form-label d-block">Порции <input name="Servings" value="@d.Servings" class="form-control" inputmode="numeric" /></label></div>
+        <div class="col-6 col-md-3"><label class="form-label d-block">Подготовка (мин) <input name="PrepMinutes" value="@d.PrepMinutes" class="form-control" inputmode="numeric" /></label></div>
+        <div class="col-6 col-md-3"><label class="form-label d-block">Готвене (мин) <input name="CookMinutes" value="@d.CookMinutes" class="form-control" inputmode="numeric" /></label></div>
+        <div class="col-6 col-md-3"><label class="form-label d-block">Общо (мин) <input name="TotalMinutes" value="@d.TotalMinutes" class="form-control" inputmode="numeric" /></label></div>
         @foreach (var field in new[] { "Servings", "PrepMinutes", "CookMinutes", "TotalMinutes" })
         {
             if (Model.Error(field) is { } error)
@@ -43,7 +43,7 @@
     </div>
 
     <fieldset class="card card-body mb-3">
-        <legend class="h5">Ingredients</legend>
+        <legend class="h5">Съставки</legend>
         <span class="error">@Model.Error("Ingredients")</span>
         <div id="ingredient-rows">
             @foreach (var row in d.Ingredients)
@@ -51,11 +51,11 @@
                 <partial name="_IngredientRow" model="new RowModel<IngredientDraft>(row, Model.Errors)" />
             }
         </div>
-        <div><button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/editor/ingredient-row" hx-target="#ingredient-rows" hx-swap="beforeend">+ Ingredient</button></div>
+        <div><button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/editor/ingredient-row" hx-target="#ingredient-rows" hx-swap="beforeend">+ Съставка</button></div>
     </fieldset>
 
     <fieldset class="card card-body mb-3">
-        <legend class="h5">Steps</legend>
+        <legend class="h5">Стъпки</legend>
         <span class="error">@Model.Error("Steps")</span>
         <div id="step-rows">
             @foreach (var row in d.Steps)
@@ -63,26 +63,26 @@
                 <partial name="_StepRow" model="new RowModel<StepDraft>(row, Model.Errors)" />
             }
         </div>
-        <div><button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/editor/step-row" hx-target="#step-rows" hx-swap="beforeend">+ Step</button></div>
+        <div><button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/editor/step-row" hx-target="#step-rows" hx-swap="beforeend">+ Стъпка</button></div>
     </fieldset>
 
     <div class="mb-3">
-        <label class="form-label d-block">Tags (comma-separated) <input name="Tags" value="@d.Tags" class="form-control" /></label>
+        <label class="form-label d-block">Етикети (разделени със запетая) <input name="Tags" value="@d.Tags" class="form-control" /></label>
         <span class="error">@Model.Error("Tags")</span>
     </div>
 
     <div class="mb-3">
-        <label class="form-label d-block">Notes <textarea name="Notes" rows="3" class="form-control">@d.Notes</textarea></label>
+        <label class="form-label d-block">Бележки <textarea name="Notes" rows="3" class="form-control">@d.Notes</textarea></label>
         <span class="error">@Model.Error("Notes")</span>
     </div>
 
-    <button type="submit" class="btn btn-primary">Save</button>
+    <button type="submit" class="btn btn-primary">Запази</button>
     @* After Save, so pressing Enter in a field never confirms a duplicate (implicit submission uses the first button). *@
     @if (Model.Duplicate is { } duplicate)
     {
         <div class="warning alert alert-warning mt-3">
-            A recipe named “@duplicate.Title” already exists. <a href="/recipes/@duplicate.Id" class="alert-link">Open it</a>
-            <button type="submit" name="confirmDuplicate" value="true" class="btn btn-sm btn-warning ms-2">Save anyway</button>
+            Вече има рецепта с име „@duplicate.Title“. <a href="/recipes/@duplicate.Id" class="alert-link">Отвори я</a>
+            <button type="submit" name="confirmDuplicate" value="true" class="btn btn-sm btn-warning ms-2">Запази въпреки това</button>
         </div>
     }
 </form>

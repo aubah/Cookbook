@@ -12,7 +12,7 @@ internal static partial class AuthStartup
 {
     public const string CookieName = "Cookbook.Auth";
     public const string LoginRateLimit = "login";
-    public const string TooManyAttempts = "Too many attempts. Try again in a minute.";
+    public const string TooManyAttempts = "Твърде много опити. Опитайте отново след минута.";
     public const string FingerprintClaim = "cookbook:owner";
 
     /// <summary>
